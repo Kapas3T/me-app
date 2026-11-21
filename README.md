@@ -7,6 +7,13 @@ inspirée du style flat et « boutons en relief » des applis d'apprentissage.
 
 Kotlin · Jetpack Compose · Room · 100 % local (aucun compte, aucun serveur).
 
+<p align="center">
+  <img src="docs/images/pile.png" width="200" alt="La pile de tâches">
+  <img src="docs/images/projet.png" width="200" alt="Courbe d'avancement d'un projet">
+  <img src="docs/images/aujourdhui.png" width="200" alt="Page du jour : humeur et habitudes">
+  <img src="docs/images/pile-sombre.png" width="200" alt="La pile en thème sombre">
+</p>
+
 ## Fonctionnalités
 
 | Onglet | Contenu |

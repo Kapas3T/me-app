@@ -4,6 +4,8 @@
 
 La pile est le cœur de l'app : une liste de tâches où seule celle du **sommet** est « active ».
 
+<img src="images/pile.png" width="260" alt="La pile de tâches">
+
 ### Empiler une tâche
 
 1. Écris la tâche dans **Nouvelle tâche**.
@@ -44,6 +46,8 @@ Une tâche archivée prend la couleur de son projet, puis quitte la liste pour r
 
 ## Projets
 
+<img src="images/projets.png" width="260" alt="Liste des projets"> <img src="images/projet.png" width="260" alt="Page d'un projet et sa courbe">
+
 - **+** crée un projet : un nom et une couleur parmi 8.
 - Chaque carte affiche les points cumulés et le nombre de tâches archivées.
 - La page d'un projet montre :
@@ -54,6 +58,8 @@ Une tâche archivée prend la couleur de son projet, puis quitte la liste pour r
   tâches : elles reviennent dans « Terminées ».
 
 ## Aujourd'hui
+
+<img src="images/aujourdhui.png" width="260" alt="Page du jour">
 
 La page du quotidien :
 
@@ -67,7 +73,11 @@ La page du quotidien :
 
 L'historique de tes check-ins : humeur, intention et gratitude, jour par jour.
 
+<img src="images/journal.png" width="260" alt="Journal">
+
 ## Réglages
+
+<img src="images/reglages.png" width="260" alt="Réglages"> <img src="images/pile-sombre.png" width="260" alt="Thème sombre">
 
 | Section | Réglage |
 |---|---|
