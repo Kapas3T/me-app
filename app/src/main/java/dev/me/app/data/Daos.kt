@@ -1,0 +1,43 @@
+package dev.me.app.data
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface DailyEntryDao {
+    @Query("SELECT * FROM daily_entries WHERE epochDay = :epochDay")
+    fun observe(epochDay: Long): Flow<DailyEntry?>
+
+    @Query("SELECT * FROM daily_entries ORDER BY epochDay DESC")
+    fun observeAll(): Flow<List<DailyEntry>>
+
+    @Query("SELECT * FROM daily_entries WHERE epochDay = :epochDay")
+    suspend fun get(epochDay: Long): DailyEntry?
+
+    @Upsert
+    suspend fun upsert(entry: DailyEntry)
+}
+
+@Dao
+interface HabitDao {
+    @Query("SELECT * FROM habits WHERE archived = 0 ORDER BY createdAt")
+    fun observeActive(): Flow<List<Habit>>
+
+    @Insert
+    suspend fun insert(habit: Habit): Long
+
+    @Query("DELETE FROM habits WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("SELECT * FROM habit_checks")
+    fun observeChecks(): Flow<List<HabitCheck>>
+
+    @Insert
+    suspend fun check(check: HabitCheck)
+
+    @Query("DELETE FROM habit_checks WHERE habitId = :habitId AND epochDay = :epochDay")
+    suspend fun uncheck(habitId: Long, epochDay: Long)
+}

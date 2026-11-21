@@ -1,0 +1,136 @@
+package dev.me.app.ui.habits
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.me.app.MeApp
+import dev.me.app.data.Habit
+import dev.me.app.data.HabitCheck
+import dev.me.app.data.HabitDao
+import dev.me.app.domain.currentStreak
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+data class HabitRow(val habit: Habit, val doneToday: Boolean, val streak: Int)
+
+class HabitsViewModel(private val dao: HabitDao) : ViewModel() {
+    private val today = LocalDate.now().toEpochDay()
+
+    val rows: StateFlow<List<HabitRow>> = combine(dao.observeActive(), dao.observeChecks()) { habits, checks ->
+        val daysByHabit = checks.groupBy({ it.habitId }, { it.epochDay }).mapValues { it.value.toSet() }
+        habits.map { habit ->
+            val days = daysByHabit[habit.id].orEmpty()
+            HabitRow(habit, doneToday = today in days, streak = currentStreak(days, today))
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun add(name: String) = viewModelScope.launch { dao.insert(Habit(name = name)) }
+
+    fun delete(habit: Habit) = viewModelScope.launch { dao.delete(habit.id) }
+
+    fun toggle(row: HabitRow) = viewModelScope.launch {
+        if (row.doneToday) dao.uncheck(row.habit.id, today) else dao.check(HabitCheck(row.habit.id, today))
+    }
+
+    companion object {
+        val Factory = viewModelFactory {
+            initializer {
+                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as MeApp
+                HabitsViewModel(app.database.habitDao())
+            }
+        }
+    }
+}
+
+@Composable
+fun HabitsScreen(viewModel: HabitsViewModel = viewModel(factory = HabitsViewModel.Factory)) {
+    val rows by viewModel.rows.collectAsStateWithLifecycle()
+    var newHabit by rememberSaveable { mutableStateOf("") }
+
+    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("Mes habitudes", style = MaterialTheme.typography.headlineMedium)
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = newHabit,
+                onValueChange = { newHabit = it },
+                label = { Text("Nouvelle habitude") },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(
+                onClick = {
+                    viewModel.add(newHabit.trim())
+                    newHabit = ""
+                },
+                enabled = newHabit.isNotBlank(),
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = "Ajouter")
+            }
+        }
+
+        if (rows.isEmpty()) {
+            Text(
+                "Commence petit : boire un verre d'eau au réveil, 5 minutes de marche, lire 2 pages…",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(rows, key = { it.habit.id }) { row ->
+                Card(Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = row.doneToday, onCheckedChange = { viewModel.toggle(row) })
+                        Column(Modifier.weight(1f)) {
+                            Text(row.habit.name, style = MaterialTheme.typography.titleMedium)
+                            if (row.streak > 0) {
+                                Text(
+                                    "🔥 ${row.streak} jour${if (row.streak > 1) "s" else ""} d'affilée",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                        }
+                        IconButton(onClick = { viewModel.delete(row.habit) }) {
+                            Icon(Icons.Filled.Delete, contentDescription = "Supprimer")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
