@@ -16,4 +16,4 @@
 - Graphique de projet = cumul quotidien des points (`domain/Progress.kt`), Canvas maison dans `ui/projects/ProgressChart.kt` (une série, pas de légende, sélection au doigt).
 - Suppression définitive (`TaskDao.delete`) = les points quittent le score : pour toute tâche (pile, terminées, archivées).
 - Réglages (`ui/settings`, dernier onglet de la barre du bas) : thème, points par défaut, vibrations, texte du bouton Dépiler (`AppPrefs`), IA (`LlmConfig`) avec bouton Tester. Tout est dans le DataStore `settings` (`data/Settings.kt`).
-- Mode développeur (7 appuis sur la version dans Réglages, `AppPrefs.devMode`) : score modifiable via `AppPrefs.scoreAdjustment` (écart ajouté à la somme réelle), points des tâches sans plafond en saisie manuelle.
+- Mode développeur (7 appuis sur la version dans Réglages, `AppPrefs.devMode`) : score modifiable via `AppPrefs.scoreAdjustment` (écart ajouté à la somme réelle), points des tâches sans plafond en saisie manuelle, bouton 🎲 dans l'en-tête de la pile qui empile des tâches aléatoires (`domain/RandomTasks.kt`, sans appel au LLM).

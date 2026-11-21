@@ -76,6 +76,7 @@ import dev.me.app.data.Task
 import dev.me.app.data.TaskDao
 import dev.me.app.domain.MAX_POINTS
 import dev.me.app.domain.MIN_POINTS
+import dev.me.app.domain.randomTasks
 import dev.me.app.ui.components.DuoButton
 import dev.me.app.ui.components.DuoButtonStyle
 import dev.me.app.ui.components.DuoCard
@@ -172,6 +173,14 @@ class TasksViewModel(
 
     fun pop(task: Task) = viewModelScope.launch { dao.markDone(task.id) }
 
+    /** Mode développeur : empile des tâches aléatoires aux points fixés (sans appel au LLM). */
+    fun pushRandom(count: Int) = viewModelScope.launch {
+        var order = dao.maxStackOrder()
+        randomTasks(count).forEach { (title, points) ->
+            dao.insert(Task(title = title, points = points, stackOrder = ++order))
+        }
+    }
+
     fun reorder(idsTopFirst: List<Long>) = viewModelScope.launch { dao.reorderStack(idsTopFirst) }
 
     fun delete(task: Task) = viewModelScope.launch { dao.delete(task.id) }
@@ -200,6 +209,9 @@ class TasksViewModel(
         }
     }
 }
+
+/** Nombre de tâches empilées par le bouton 🎲 du mode développeur. */
+private const val RANDOM_BATCH = 5
 
 @Composable
 fun TasksScreen(
@@ -244,9 +256,18 @@ fun TasksScreen(
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        Header(total = total, today = today, onEditScore = if (prefs.devMode) ({ editingScore = true }) else null)
+        Header(
+            total = total,
+            today = today,
+            onEditScore = if (prefs.devMode) ({ editingScore = true }) else null,
+            onPushRandom = if (prefs.devMode) ({ viewModel.pushRandom(RANDOM_BATCH) }) else null,
+        )
         Spacer(Modifier.size(4.dp))
-        PushBar(defaultAuto = prefs.autoPointsByDefault, uncapped = prefs.devMode, onPush = viewModel::push)
+        PushBar(
+            defaultAuto = prefs.autoPointsByDefault,
+            uncapped = prefs.devMode,
+            onPush = viewModel::push,
+        )
         Spacer(Modifier.size(16.dp))
 
         LazyColumn(
@@ -368,9 +389,14 @@ fun TasksScreen(
 }
 
 @Composable
-private fun Header(total: Int, today: Int, onEditScore: (() -> Unit)?) {
+private fun Header(total: Int, today: Int, onEditScore: (() -> Unit)?, onPushRandom: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Ma pile", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+        // Mode développeur : remplit la pile de tâches aléatoires.
+        if (onPushRandom != null) {
+            DuoToggle(selected = false, onClick = onPushRandom) { DuoToggleLabel("🎲 +$RANDOM_BATCH", false) }
+            Spacer(Modifier.width(12.dp))
+        }
         // Le score n'est modifiable qu'en mode développeur.
         Column(
             horizontalAlignment = Alignment.End,
@@ -391,7 +417,11 @@ private fun Header(total: Int, today: Int, onEditScore: (() -> Unit)?) {
 }
 
 @Composable
-private fun PushBar(defaultAuto: Boolean, uncapped: Boolean, onPush: (title: String, manualPoints: Int?) -> Unit) {
+private fun PushBar(
+    defaultAuto: Boolean,
+    uncapped: Boolean,
+    onPush: (title: String, manualPoints: Int?) -> Unit,
+) {
     var title by rememberSaveable { mutableStateOf("") }
     var auto by rememberSaveable(defaultAuto) { mutableStateOf(defaultAuto) }
     var points by rememberSaveable { mutableIntStateOf(3) }
