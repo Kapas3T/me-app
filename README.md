@@ -1,4 +1,4 @@
-# Me — bien-être & développement de soi
+# Me : développement de soi & organisation
 
 Application Android native pour avancer sur ce qui compte, une tâche à la fois.
 Tes tâches forment une **pile** : tu empiles, tu dépiles le sommet, chaque tâche rapporte des **points** ⚡,
