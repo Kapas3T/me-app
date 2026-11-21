@@ -18,14 +18,22 @@ private val Night = Color(0xFF151A17)
 
 private val LightColors = lightColorScheme(
     primary = Sage,
+    primaryContainer = Color(0xFFCDE8D6),
+    onPrimaryContainer = Color(0xFF0F2E1D),
     secondary = Color(0xFF7A6A3E),
+    secondaryContainer = Color(0xFFDDEBDF),
+    onSecondaryContainer = Color(0xFF1B2E22),
     background = Sand,
     surface = Sand,
 )
 
 private val DarkColors = darkColorScheme(
     primary = SageLight,
+    primaryContainer = Color(0xFF24513A),
+    onPrimaryContainer = Color(0xFFCDE8D6),
     secondary = Color(0xFFD5C7A8),
+    secondaryContainer = Color(0xFF2C3D32),
+    onSecondaryContainer = Color(0xFFDDEBDF),
     background = Night,
     surface = Night,
 )
