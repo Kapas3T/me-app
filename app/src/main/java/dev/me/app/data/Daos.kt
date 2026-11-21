@@ -49,7 +49,7 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE doneAt IS NULL ORDER BY createdAt DESC, id DESC")
     fun observeStack(): Flow<List<Task>>
 
-    @Query("SELECT * FROM tasks WHERE doneAt IS NOT NULL AND hidden = 0 ORDER BY doneAt DESC")
+    @Query("SELECT * FROM tasks WHERE doneAt IS NOT NULL ORDER BY doneAt DESC")
     fun observeDone(): Flow<List<Task>>
 
     @Query("SELECT COALESCE(SUM(points), 0) FROM tasks WHERE doneAt IS NOT NULL")
@@ -76,10 +76,7 @@ interface TaskDao {
     @Query("UPDATE tasks SET doneAt = :at WHERE id = :id")
     suspend fun markDone(id: Long, at: Long = System.currentTimeMillis())
 
-    @Query("UPDATE tasks SET hidden = 1 WHERE id = :id")
-    suspend fun hide(id: Long)
-
-    /** Suppression définitive : les points de la tâche quittent le score. */
+    /** Les points de la tâche quittent le score. */
     @Query("DELETE FROM tasks WHERE id = :id")
     suspend fun delete(id: Long)
 }

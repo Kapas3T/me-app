@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
@@ -49,6 +50,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -106,7 +108,7 @@ class TasksViewModel(
     private val dao: TaskDao,
     private val projectDao: ProjectDao,
     private val estimator: PointsEstimator,
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
 ) : ViewModel() {
     val prefs: StateFlow<AppPrefs> = settings.prefs
         .stateIn(viewModelScope, SharingStarted.Eagerly, AppPrefs())
@@ -126,7 +128,10 @@ class TasksViewModel(
         tasks.filter { it.projectId == null || it.id in archiving }
             .map { DoneRow(it, it.projectId?.let(byId::get)) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-    val totalPoints: StateFlow<Int> = dao.observeTotalPoints()
+    /** Somme réelle des points dépilés, sans l'ajustement du mode développeur. */
+    private val rawTotal: StateFlow<Int> = dao.observeTotalPoints()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+    val totalPoints: StateFlow<Int> = combine(rawTotal, prefs) { sum, prefs -> sum + prefs.scoreAdjustment }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
     val todayPoints: StateFlow<Int> = dao.observePointsSince(startOfToday)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
@@ -160,8 +165,8 @@ class TasksViewModel(
 
     fun delete(task: Task) = viewModelScope.launch { dao.delete(task.id) }
 
-    /** Retire une tâche terminée de la liste sans toucher au score : ses points restent acquis. */
-    fun dismissDone(task: Task) = viewModelScope.launch { dao.hide(task.id) }
+    /** Mode développeur : fixe le score affiché en stockant l'écart avec la somme réelle. */
+    fun setScore(score: Int) = viewModelScope.launch { settings.setScoreAdjustment(score - rawTotal.value) }
 
     fun archive(task: Task, project: Project) = viewModelScope.launch {
         archiving.update { it + task.id }
@@ -198,6 +203,7 @@ fun TasksScreen(
     val haptics = LocalHapticFeedback.current
     var editing by remember { mutableStateOf<Task?>(null) }
     var archivingTask by remember { mutableStateOf<Task?>(null) }
+    var editingScore by remember { mutableStateOf(false) }
     val projects by viewModel.projects.collectAsStateWithLifecycle()
     val prefs by viewModel.prefs.collectAsStateWithLifecycle()
 
@@ -206,8 +212,9 @@ fun TasksScreen(
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        Header(total = total, today = today)
-        PushBar(defaultAuto = prefs.autoPointsByDefault, onPush = viewModel::push)
+        Header(total = total, today = today, onEditScore = if (prefs.devMode) ({ editingScore = true }) else null)
+        Spacer(Modifier.size(4.dp))
+        PushBar(defaultAuto = prefs.autoPointsByDefault, uncapped = prefs.devMode, onPush = viewModel::push)
         Spacer(Modifier.size(16.dp))
 
         LazyColumn(
@@ -218,7 +225,7 @@ fun TasksScreen(
             if (stack.isEmpty()) {
                 item(key = "empty") {
                     Text(
-                        "Pile vide 🎉 Ajoute une tâche : elle se pose au sommet.",
+                        "Pile vide 🎉. Bien joué! Ajoute une nouvelle tâche et elle se posera au sommet.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.animateItem().padding(vertical = 8.dp),
                     )
@@ -255,7 +262,7 @@ fun TasksScreen(
                 }
                 item(key = "done-hint") {
                     Text(
-                        "← retirer (points gardés) · archiver dans un projet →",
+                        "← supprimer · archiver dans un projet →",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.outline,
                         modifier = Modifier.animateItem(),
@@ -264,7 +271,7 @@ fun TasksScreen(
                 items(done, key = { it.task.id }) { row ->
                     SwipeableDoneTask(
                         row = row,
-                        onDelete = { viewModel.dismissDone(row.task) },
+                        onDelete = { viewModel.delete(row.task) },
                         onArchive = { archivingTask = row.task },
                         modifier = Modifier.animateItem(),
                     )
@@ -290,9 +297,21 @@ fun TasksScreen(
         )
     }
 
+    if (editingScore) {
+        ScoreDialog(
+            initial = total,
+            onDismiss = { editingScore = false },
+            onSave = {
+                viewModel.setScore(it)
+                editingScore = false
+            },
+        )
+    }
+
     editing?.let { task ->
         EditTaskDialog(
             task = task,
+            uncapped = prefs.devMode,
             onDismiss = { editing = null },
             onSave = { title, points ->
                 viewModel.edit(task, title, points)
@@ -307,10 +326,18 @@ fun TasksScreen(
 }
 
 @Composable
-private fun Header(total: Int, today: Int) {
+private fun Header(total: Int, today: Int, onEditScore: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Ma pile", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
-        Column(horizontalAlignment = Alignment.End) {
+        // Le score n'est modifiable qu'en mode développeur.
+        Column(
+            horizontalAlignment = Alignment.End,
+            modifier = if (onEditScore != null) {
+                Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = onEditScore)
+            } else {
+                Modifier
+            },
+        ) {
             Text("⚡ $total", style = MaterialTheme.typography.titleLarge, color = Duo.Orange)
             Text(
                 "+$today aujourd'hui",
@@ -322,7 +349,7 @@ private fun Header(total: Int, today: Int) {
 }
 
 @Composable
-private fun PushBar(defaultAuto: Boolean, onPush: (title: String, manualPoints: Int?) -> Unit) {
+private fun PushBar(defaultAuto: Boolean, uncapped: Boolean, onPush: (title: String, manualPoints: Int?) -> Unit) {
     var title by rememberSaveable { mutableStateOf("") }
     var auto by rememberSaveable(defaultAuto) { mutableStateOf(defaultAuto) }
     var points by rememberSaveable { mutableIntStateOf(3) }
@@ -354,17 +381,34 @@ private fun PushBar(defaultAuto: Boolean, onPush: (title: String, manualPoints: 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DuoToggle(selected = auto, onClick = { auto = true }) { DuoToggleLabel("Auto ✨", auto) }
             DuoToggle(selected = !auto, onClick = { auto = false }) { DuoToggleLabel("Manuel", !auto) }
-            if (!auto) PointsStepper(points, onChange = { points = it })
+            if (!auto) PointsStepper(points, uncapped = uncapped, onChange = { points = it })
         }
     }
 }
 
+/** Réglage des points ; [uncapped] (mode développeur) retire le plafond et permet de saisir le nombre. */
 @Composable
-private fun PointsStepper(points: Int, onChange: (Int) -> Unit) {
+private fun PointsStepper(points: Int, onChange: (Int) -> Unit, uncapped: Boolean = false) {
+    val max = if (uncapped) Int.MAX_VALUE else MAX_POINTS
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         DuoToggle(selected = false, onClick = { if (points > MIN_POINTS) onChange(points - 1) }) { DuoToggleLabel("−", false) }
-        Text("⚡$points", style = MaterialTheme.typography.titleMedium, color = Duo.Orange)
-        DuoToggle(selected = false, onClick = { if (points < MAX_POINTS) onChange(points + 1) }) { DuoToggleLabel("+", false) }
+        if (uncapped) {
+            // Texte local : le champ peut rester vide le temps de retaper un nombre.
+            var text by remember(points) { mutableStateOf(points.toString()) }
+            DuoTextField(
+                value = text,
+                onValueChange = { input ->
+                    text = input.filter(Char::isDigit).take(6)
+                    text.toIntOrNull()?.let { onChange(it.coerceAtLeast(MIN_POINTS)) }
+                },
+                placeholder = "",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.width(84.dp),
+            )
+        } else {
+            Text("⚡$points", style = MaterialTheme.typography.titleMedium, color = Duo.Orange)
+        }
+        DuoToggle(selected = false, onClick = { if (points < max) onChange(points + 1) }) { DuoToggleLabel("+", false) }
     }
 }
 
@@ -512,6 +556,7 @@ private fun DoneTaskCard(row: DoneRow) {
 @Composable
 private fun EditTaskDialog(
     task: Task,
+    uncapped: Boolean,
     onDismiss: () -> Unit,
     onSave: (title: String, points: Int?) -> Unit,
     onDelete: () -> Unit,
@@ -526,7 +571,7 @@ private fun EditTaskDialog(
                 DuoTextField(value = title, onValueChange = { title = it }, placeholder = "Titre", modifier = Modifier.fillMaxWidth())
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Points", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    PointsStepper(points ?: 3, onChange = { points = it })
+                    PointsStepper(points ?: 3, uncapped = uncapped, onChange = { points = it })
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     DuoButton("Supprimer", onClick = onDelete, style = DuoButtonStyle.Danger, modifier = Modifier.weight(1f))
@@ -536,6 +581,31 @@ private fun EditTaskDialog(
                         enabled = title.isNotBlank(),
                         modifier = Modifier.weight(1f),
                     )
+                }
+            }
+        }
+    }
+}
+
+/** Mode développeur : saisie directe du score affiché. */
+@Composable
+private fun ScoreDialog(initial: Int, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
+    var text by remember { mutableStateOf(initial.toString()) }
+    val value = text.toIntOrNull()
+    Dialog(onDismissRequest = onDismiss) {
+        DuoCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(20.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text("Modifier le score", style = MaterialTheme.typography.titleLarge)
+                DuoTextField(
+                    value = text,
+                    onValueChange = { input -> text = input.filter { it.isDigit() || it == '-' }.take(9) },
+                    placeholder = "Score",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    DuoButton("Annuler", onClick = onDismiss, style = DuoButtonStyle.Outline, modifier = Modifier.weight(1f))
+                    DuoButton("OK", onClick = { value?.let(onSave) }, enabled = value != null, modifier = Modifier.weight(1f))
                 }
             }
         }

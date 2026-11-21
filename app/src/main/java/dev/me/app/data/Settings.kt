@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -25,6 +26,10 @@ data class AppPrefs(
     val haptics: Boolean = true,
     /** Mode de points proposé par défaut quand on empile une tâche. */
     val autoPointsByDefault: Boolean = true,
+    /** Activé par 7 appuis sur la version : score modifiable, points des tâches sans plafond. */
+    val devMode: Boolean = false,
+    /** Ajustement manuel du score (mode développeur), ajouté à la somme des points dépilés. */
+    val scoreAdjustment: Int = 0,
 )
 
 private val Context.dataStore by preferencesDataStore("settings")
@@ -36,6 +41,8 @@ class SettingsRepository(private val context: Context) {
     private val themeKey = stringPreferencesKey("theme")
     private val hapticsKey = booleanPreferencesKey("haptics")
     private val autoPointsKey = booleanPreferencesKey("auto_points_default")
+    private val devModeKey = booleanPreferencesKey("dev_mode")
+    private val scoreAdjustmentKey = intPreferencesKey("score_adjustment")
 
     val llm: Flow<LlmConfig> = context.dataStore.data.map { prefs ->
         val defaults = LlmConfig()
@@ -52,6 +59,8 @@ class SettingsRepository(private val context: Context) {
             theme = prefs[themeKey]?.let { name -> ThemeMode.entries.find { it.name == name } } ?: defaults.theme,
             haptics = prefs[hapticsKey] ?: defaults.haptics,
             autoPointsByDefault = prefs[autoPointsKey] ?: defaults.autoPointsByDefault,
+            devMode = prefs[devModeKey] ?: defaults.devMode,
+            scoreAdjustment = prefs[scoreAdjustmentKey] ?: defaults.scoreAdjustment,
         )
     }
 
@@ -70,6 +79,10 @@ class SettingsRepository(private val context: Context) {
     suspend fun setHaptics(enabled: Boolean) = set(hapticsKey, enabled)
 
     suspend fun setAutoPointsByDefault(auto: Boolean) = set(autoPointsKey, auto)
+
+    suspend fun setDevMode(enabled: Boolean) = set(devModeKey, enabled)
+
+    suspend fun setScoreAdjustment(adjustment: Int) = set(scoreAdjustmentKey, adjustment)
 
     private suspend fun <T> set(key: Preferences.Key<T>, value: T) {
         context.dataStore.edit { it[key] = value }

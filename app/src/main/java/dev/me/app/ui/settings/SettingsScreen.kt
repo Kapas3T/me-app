@@ -1,5 +1,8 @@
 package dev.me.app.ui.settings
 
+import android.widget.Toast
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -60,6 +64,7 @@ sealed interface LlmTest {
 }
 
 private const val TEST_TASK = "Faire la vaisselle"
+private const val DEV_MODE_TAPS = 7
 
 class SettingsViewModel(
     private val repository: SettingsRepository,
@@ -86,6 +91,8 @@ class SettingsViewModel(
     fun setTheme(theme: ThemeMode) = viewModelScope.launch { repository.setTheme(theme) }
     fun setHaptics(enabled: Boolean) = viewModelScope.launch { repository.setHaptics(enabled) }
     fun setAutoPointsByDefault(auto: Boolean) = viewModelScope.launch { repository.setAutoPointsByDefault(auto) }
+    fun setDevMode(enabled: Boolean) = viewModelScope.launch { repository.setDevMode(enabled) }
+    fun resetScoreAdjustment() = viewModelScope.launch { repository.setScoreAdjustment(0) }
 
     companion object {
         val Factory = viewModelFactory {
@@ -155,13 +162,67 @@ fun SettingsScreen(viewModel: SettingsViewModel = viewModel(factory = SettingsVi
         SectionLabel("Estimation IA des points", Modifier.padding(top = 12.dp))
         LlmSection(config, viewModel)
 
+        if (prefs.devMode) {
+            SectionLabel("Mode développeur", Modifier.padding(top = 12.dp))
+            SettingsCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Activé", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Score modifiable (appui sur ⚡), points des tâches sans plafond",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    DuoSwitch(checked = true, onCheckedChange = { viewModel.setDevMode(false) })
+                }
+                if (prefs.scoreAdjustment != 0) {
+                    Text(
+                        "Ajustement du score : ${if (prefs.scoreAdjustment > 0) "+" else ""}${prefs.scoreAdjustment}",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    DuoButton(
+                        "Réinitialiser le score",
+                        onClick = viewModel::resetScoreAdjustment,
+                        style = DuoButtonStyle.Outline,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+
         SectionLabel("À propos", Modifier.padding(top = 12.dp))
         SettingsCard {
             val context = LocalContext.current
             val version = remember {
                 context.packageManager.getPackageInfo(context.packageName, 0).versionName
             }
-            Text("Me · version $version", style = MaterialTheme.typography.titleMedium)
+            var taps by remember { mutableIntStateOf(0) }
+            Text(
+                "Me · version $version",
+                style = MaterialTheme.typography.titleMedium,
+                // 7 appuis activent le mode développeur, comme le « numéro de build » d'Android.
+                modifier = Modifier.clickable(remember { MutableInteractionSource() }, indication = null) {
+                    if (prefs.devMode) {
+                        Toast.makeText(context, "Le mode développeur est déjà activé", Toast.LENGTH_SHORT).show()
+                        return@clickable
+                    }
+                    taps++
+                    val remaining = DEV_MODE_TAPS - taps
+                    when {
+                        remaining <= 0 -> {
+                            viewModel.setDevMode(true)
+                            taps = 0
+                            Toast.makeText(context, "Mode développeur activé 🛠️", Toast.LENGTH_SHORT).show()
+                        }
+                        remaining <= 3 -> Toast.makeText(
+                            context,
+                            "Plus que $remaining appui${if (remaining > 1) "s" else ""}…",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                },
+            )
             Text(
                 "Tes données restent sur ce téléphone.",
                 style = MaterialTheme.typography.bodySmall,
