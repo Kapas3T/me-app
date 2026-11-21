@@ -1,57 +1,99 @@
 package dev.me.app.ui.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import dev.me.app.R
 
-private val Sage = Color(0xFF3E7A5A)
-private val SageLight = Color(0xFFA8D5BA)
-private val Sand = Color(0xFFF6F3EC)
-private val Night = Color(0xFF151A17)
+/** Couleurs vives et plates, chacune avec sa teinte « ombre » pour l'effet relief des boutons. */
+object Duo {
+    val Green = Color(0xFF58CC02)
+    val GreenShadow = Color(0xFF58A700)
+    val Blue = Color(0xFF1CB0F6)
+    val BlueShadow = Color(0xFF1899D6)
+    val BlueLight = Color(0xFFDDF4FF)
+    val BlueBorder = Color(0xFF84D8FF)
+    val Red = Color(0xFFFF4B4B)
+    val RedShadow = Color(0xFFEA2B2B)
+    val Orange = Color(0xFFFF9600)
+    val Gold = Color(0xFFFFC800)
+    val Purple = Color(0xFFCE82FF)
+}
 
 private val LightColors = lightColorScheme(
-    primary = Sage,
-    primaryContainer = Color(0xFFCDE8D6),
-    onPrimaryContainer = Color(0xFF0F2E1D),
-    secondary = Color(0xFF7A6A3E),
-    secondaryContainer = Color(0xFFDDEBDF),
-    onSecondaryContainer = Color(0xFF1B2E22),
-    background = Sand,
-    surface = Sand,
+    primary = Duo.Green,
+    onPrimary = Color.White,
+    secondary = Duo.Blue,
+    error = Duo.Red,
+    background = Color.White,
+    surface = Color.White,
+    onBackground = Color(0xFF4B4B4B),
+    onSurface = Color(0xFF4B4B4B),
+    onSurfaceVariant = Color(0xFF777777),
+    surfaceVariant = Color(0xFFF7F7F7),
+    outlineVariant = Color(0xFFE5E5E5),
+    outline = Color(0xFFAFAFAF),
 )
 
 private val DarkColors = darkColorScheme(
-    primary = SageLight,
-    primaryContainer = Color(0xFF24513A),
-    onPrimaryContainer = Color(0xFFCDE8D6),
-    secondary = Color(0xFFD5C7A8),
-    secondaryContainer = Color(0xFF2C3D32),
-    onSecondaryContainer = Color(0xFFDDEBDF),
-    background = Night,
-    surface = Night,
+    primary = Duo.Green,
+    onPrimary = Color(0xFF131F24),
+    secondary = Duo.Blue,
+    error = Duo.Red,
+    background = Color(0xFF131F24),
+    surface = Color(0xFF131F24),
+    onBackground = Color(0xFFF1F7FB),
+    onSurface = Color(0xFFF1F7FB),
+    onSurfaceVariant = Color(0xFF9AAAB2),
+    surfaceVariant = Color(0xFF202F36),
+    outlineVariant = Color(0xFF37464F),
+    outline = Color(0xFF52656D),
+)
+
+@OptIn(ExperimentalTextApi::class)
+private fun nunito(weight: Int) = Font(
+    R.font.nunito,
+    weight = FontWeight(weight),
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
+)
+
+val Nunito = FontFamily(nunito(500), nunito(600), nunito(700), nunito(800), nunito(900))
+
+private fun style(size: Int, weight: Int, lineHeight: Int = (size * 1.3).toInt()) =
+    TextStyle(fontFamily = Nunito, fontSize = size.sp, fontWeight = FontWeight(weight), lineHeight = lineHeight.sp)
+
+private val DuoTypography = Typography(
+    displaySmall = style(36, 900),
+    headlineLarge = style(32, 900),
+    headlineMedium = style(28, 900),
+    headlineSmall = style(24, 800),
+    titleLarge = style(22, 800),
+    titleMedium = style(18, 800),
+    titleSmall = style(15, 800),
+    bodyLarge = style(17, 700),
+    bodyMedium = style(15, 700),
+    bodySmall = style(13, 700),
+    labelLarge = style(15, 800),
+    labelMedium = style(13, 800),
+    labelSmall = style(11, 800),
 )
 
 @Composable
-fun MeTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Couleurs du fond d'écran (Android 12+). Mettre à false pour imposer la palette « sauge ».
-    dynamicColor: Boolean = false,
-    content: @Composable () -> Unit,
-) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColors
-        else -> LightColors
-    }
-    MaterialTheme(colorScheme = colorScheme, content = content)
+fun MeTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = if (darkTheme) DarkColors else LightColors,
+        typography = DuoTypography,
+        content = content,
+    )
 }

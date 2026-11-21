@@ -47,6 +47,9 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE doneAt IS NULL ORDER BY createdAt DESC, id DESC")
     fun observeStack(): Flow<List<Task>>
 
+    @Query("SELECT * FROM tasks WHERE doneAt IS NOT NULL ORDER BY doneAt DESC")
+    fun observeDone(): Flow<List<Task>>
+
     @Query("SELECT COALESCE(SUM(points), 0) FROM tasks WHERE doneAt IS NOT NULL")
     fun observeTotalPoints(): Flow<Int>
 
@@ -55,6 +58,9 @@ interface TaskDao {
 
     @Insert
     suspend fun insert(task: Task): Long
+
+    @Query("UPDATE tasks SET title = :title WHERE id = :id")
+    suspend fun setTitle(id: Long, title: String)
 
     @Query("UPDATE tasks SET points = :points, autoPoints = :auto WHERE id = :id")
     suspend fun setPoints(id: Long, points: Int, auto: Boolean)

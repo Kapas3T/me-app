@@ -6,7 +6,7 @@ Application Android native (Kotlin + Jetpack Compose + Material 3), données 100
 
 | Onglet | Contenu |
 |---|---|
-| **Tâches** | Une pile (LIFO) : on empile ses tâches, on dépile celle du sommet une fois faite. Chaque tâche vaut 1–10 points, fixés à la main ou estimés par un LLM ✨ |
+| **Tâches** | Une pile (LIFO) : on empile ses tâches, on dépile celle du sommet une fois faite ; les tâches terminées restent visibles, grisées. Chaque tâche vaut 1–10 points, fixés à la main ou estimés par un LLM ✨ |
 | **Aujourd'hui** | Check-in d'humeur (1–5), intention du jour, gratitude |
 | **Habitudes** | Habitudes quotidiennes à cocher, avec série de jours consécutifs 🔥 |
 | **Respirer** | Respiration guidée animée : cohérence cardiaque 5-5, carrée 4-4-4-4, 4-7-8 |

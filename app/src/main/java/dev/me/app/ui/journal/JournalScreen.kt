@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +26,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.me.app.MeApp
 import dev.me.app.data.DailyEntry
 import dev.me.app.data.DailyEntryDao
+import dev.me.app.ui.components.DuoCard
 import dev.me.app.ui.moodEmoji
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -65,10 +65,10 @@ fun JournalScreen(viewModel: JournalViewModel = viewModel(factory = JournalViewM
             )
         }
 
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(entries, key = { it.epochDay }) { entry ->
-                Card(Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
+                DuoCard(Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.Top) {
                         Text(moodEmoji(entry.mood), fontSize = 32.sp, modifier = Modifier.padding(end = 16.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(

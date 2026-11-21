@@ -1,6 +1,19 @@
 package dev.me.app.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.CheckCircle
@@ -8,14 +21,16 @@ import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -26,14 +41,15 @@ import dev.me.app.ui.habits.HabitsScreen
 import dev.me.app.ui.journal.JournalScreen
 import dev.me.app.ui.settings.SettingsScreen
 import dev.me.app.ui.tasks.TasksScreen
+import dev.me.app.ui.theme.Duo
 import dev.me.app.ui.today.TodayScreen
 
-private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
-    Tasks("tasks", "Tâches", Icons.AutoMirrored.Filled.List),
-    Today("today", "Aujourd'hui", Icons.Filled.Home),
-    Habits("habits", "Habitudes", Icons.Filled.CheckCircle),
-    Breathe("breathe", "Respirer", Icons.Filled.Favorite),
-    Journal("journal", "Journal", Icons.Filled.Create),
+private enum class Tab(val route: String, val label: String, val icon: ImageVector, val color: Color) {
+    Tasks("tasks", "Tâches", Icons.AutoMirrored.Filled.List, Duo.Green),
+    Today("today", "Aujourd'hui", Icons.Filled.Home, Duo.Orange),
+    Habits("habits", "Habitudes", Icons.Filled.CheckCircle, Duo.Blue),
+    Breathe("breathe", "Respirer", Icons.Filled.Favorite, Duo.Purple),
+    Journal("journal", "Journal", Icons.Filled.Create, Duo.Red),
 }
 
 private const val SETTINGS_ROUTE = "settings"
@@ -45,21 +61,13 @@ fun MeNavHost() {
     val currentRoute = backStack?.destination?.route
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            NavigationBar {
-                Tab.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = currentRoute == tab.route,
-                        onClick = {
-                            navController.navigate(tab.route) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = { Icon(tab.icon, contentDescription = null) },
-                        label = { Text(tab.label) },
-                    )
+            BottomBar(currentRoute) { tab ->
+                navController.navigate(tab.route) {
+                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
                 }
             }
         },
@@ -75,6 +83,44 @@ fun MeNavHost() {
             composable(Tab.Habits.route) { HabitsScreen() }
             composable(Tab.Breathe.route) { BreatheScreen() }
             composable(Tab.Journal.route) { JournalScreen() }
+        }
+    }
+}
+
+/** Barre plate à icônes seules ; l'onglet actif est encadré dans sa couleur. */
+@Composable
+private fun BottomBar(currentRoute: String?, onSelect: (Tab) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.background(colors.surface).navigationBarsPadding()) {
+        Box(Modifier.fillMaxWidth().height(2.dp).background(colors.outlineVariant))
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Tab.entries.forEach { tab ->
+                val selected = currentRoute == tab.route
+                val shape = RoundedCornerShape(14.dp)
+                Box(
+                    Modifier
+                        .size(width = 60.dp, height = 52.dp)
+                        .then(
+                            if (selected) {
+                                Modifier.background(tab.color.copy(alpha = 0.12f), shape).border(2.dp, tab.color.copy(alpha = 0.6f), shape)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .clickable(remember { MutableInteractionSource() }, indication = null) { onSelect(tab) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        tab.icon,
+                        contentDescription = tab.label,
+                        tint = if (selected) tab.color else colors.outline,
+                        modifier = Modifier.size(30.dp),
+                    )
+                }
+            }
         }
     }
 }

@@ -2,17 +2,15 @@ package dev.me.app.ui.today
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +30,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.me.app.MeApp
 import dev.me.app.data.DailyEntry
 import dev.me.app.data.DailyEntryDao
+import dev.me.app.ui.components.DuoButton
+import dev.me.app.ui.components.DuoButtonStyle
+import dev.me.app.ui.components.DuoTextField
+import dev.me.app.ui.components.DuoToggle
 import dev.me.app.ui.moodEmojis
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -83,17 +85,17 @@ fun TodayScreen(viewModel: TodayViewModel = viewModel(factory = TodayViewModel.F
             style = MaterialTheme.typography.headlineMedium,
         )
 
-        Text("Comment te sens-tu ?", style = MaterialTheme.typography.titleMedium)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text("Comment te sens-tu ?", style = MaterialTheme.typography.titleLarge)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             moodEmojis.forEachIndexed { index, emoji ->
                 val value = index + 1
-                val selected = loaded.mood == value
-                TextButton(onClick = { viewModel.save { it.copy(mood = value) } }) {
-                    Text(
-                        emoji,
-                        fontSize = if (selected) 40.sp else 28.sp,
-                        textAlign = TextAlign.Center,
-                    )
+                DuoToggle(
+                    selected = loaded.mood == value,
+                    onClick = { viewModel.save { it.copy(mood = value) } },
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(vertical = 12.dp),
+                ) {
+                    Text(emoji, fontSize = 28.sp, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -115,16 +117,22 @@ fun TodayScreen(viewModel: TodayViewModel = viewModel(factory = TodayViewModel.F
 @Composable
 private fun SavedTextField(label: String, initial: String, onSave: (String) -> Unit) {
     var text by rememberSaveable(initial) { mutableStateOf(initial) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(label, style = MaterialTheme.typography.titleMedium)
+        DuoTextField(
             value = text,
             onValueChange = { text = it },
-            label = { Text(label) },
+            placeholder = "Écris ici…",
             modifier = Modifier.fillMaxWidth(),
+            singleLine = false,
             minLines = 2,
         )
-        FilledTonalButton(onClick = { onSave(text.trim()) }, enabled = text.trim() != initial) {
-            Text("Enregistrer")
-        }
+        DuoButton(
+            "Enregistrer",
+            onClick = { onSave(text.trim()) },
+            enabled = text.trim() != initial,
+            style = DuoButtonStyle.Secondary,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }

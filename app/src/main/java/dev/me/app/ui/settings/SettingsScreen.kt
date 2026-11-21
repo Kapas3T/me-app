@@ -10,11 +10,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,6 +33,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.me.app.MeApp
 import dev.me.app.data.LlmConfig
 import dev.me.app.data.SettingsRepository
+import dev.me.app.ui.components.DuoButton
+import dev.me.app.ui.components.DuoTextField
+import dev.me.app.ui.components.SectionLabel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -73,42 +74,31 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
             Text("Réglages", style = MaterialTheme.typography.headlineMedium)
         }
 
-        Text("Estimation automatique des points", style = MaterialTheme.typography.titleMedium)
+        Text("Estimation automatique des points", style = MaterialTheme.typography.titleLarge)
         Text(
             "N'importe quel fournisseur compatible OpenAI. Par défaut : Groq (gratuit), clé à créer sur console.groq.com/keys.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        OutlinedTextField(
+        SectionLabel("Clé API")
+        DuoTextField(
             value = apiKey,
             onValueChange = { apiKey = it },
-            label = { Text("Clé API") },
-            singleLine = true,
+            placeholder = "gsk_…",
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
-            value = model,
-            onValueChange = { model = it },
-            label = { Text("Modèle") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = baseUrl,
-            onValueChange = { baseUrl = it },
-            label = { Text("URL de l'API") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Button(
+        SectionLabel("Modèle")
+        DuoTextField(value = model, onValueChange = { model = it }, placeholder = "Modèle", modifier = Modifier.fillMaxWidth())
+        SectionLabel("URL de l'API")
+        DuoTextField(value = baseUrl, onValueChange = { baseUrl = it }, placeholder = "https://…", modifier = Modifier.fillMaxWidth())
+        DuoButton(
+            "Enregistrer",
             onClick = {
                 viewModel.save(LlmConfig(baseUrl = baseUrl, model = model, apiKey = apiKey))
                 onBack()
             },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text("Enregistrer")
-        }
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        )
     }
 }

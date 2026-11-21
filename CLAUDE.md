@@ -10,3 +10,5 @@
 - Écran Tâches = pile LIFO (`TaskDao.observeStack`, sommet = plus récent). Points 1..10 (`domain/Points.kt`).
 - LLM : client HTTP minimal (`data/PointsEstimator.kt`, API compatible OpenAI), config dans DataStore (`data/Settings.kt`). Ne jamais committer de clé.
 - Dev sur appareil : `scripts/dev.sh` (rebuild + install + relance auto), `scripts/emulator.sh` (AVD Me_Pixel).
+- Style « Duolingo-like » : utiliser les composants de `ui/components/Duo.kt` (DuoButton, DuoCard, DuoToggle, DuoTextField, DuoCheck) et les couleurs `Duo.*` de `ui/theme/Theme.kt` plutôt que les composants Material (pas de ripple, boutons en relief, police Nunito). Ne pas reprendre de logo/mascotte/police de la marque Duolingo.
+- Tâches dépilées : restent affichées grisées sous la pile (`TaskDao.observeDone`).
