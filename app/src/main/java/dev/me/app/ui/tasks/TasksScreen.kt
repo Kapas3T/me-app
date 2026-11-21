@@ -80,6 +80,7 @@ import dev.me.app.ui.components.DuoToggle
 import dev.me.app.ui.components.DuoToggleLabel
 import dev.me.app.ui.components.PointsPill
 import dev.me.app.ui.components.SectionLabel
+import dev.me.app.ui.components.SwipeBackground
 import dev.me.app.ui.projects.ProjectPickerDialog
 import dev.me.app.ui.theme.Duo
 import dev.me.app.ui.theme.onColor
@@ -153,6 +154,9 @@ class TasksViewModel(
     fun pop(task: Task) = viewModelScope.launch { dao.markDone(task.id) }
 
     fun delete(task: Task) = viewModelScope.launch { dao.delete(task.id) }
+
+    /** Retire une tâche terminée de la liste sans toucher au score : ses points restent acquis. */
+    fun dismissDone(task: Task) = viewModelScope.launch { dao.hide(task.id) }
 
     fun archive(task: Task, project: Project) = viewModelScope.launch {
         archiving.update { it + task.id }
@@ -246,7 +250,7 @@ fun TasksScreen(
                 }
                 item(key = "done-hint") {
                     Text(
-                        "← supprimer · archiver dans un projet →",
+                        "← retirer (points gardés) · archiver dans un projet →",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.outline,
                         modifier = Modifier.animateItem(),
@@ -255,7 +259,7 @@ fun TasksScreen(
                 items(done, key = { it.task.id }) { row ->
                     SwipeableDoneTask(
                         row = row,
-                        onDelete = { viewModel.delete(row.task) },
+                        onDelete = { viewModel.dismissDone(row.task) },
                         onArchive = { archivingTask = row.task },
                         modifier = Modifier.animateItem(),
                     )
@@ -474,25 +478,6 @@ private fun SwipeableDoneTask(row: DoneRow, onDelete: () -> Unit, onArchive: () 
         },
     ) {
         DoneTaskCard(row)
-    }
-}
-
-@Composable
-private fun SwipeBackground(direction: SwipeToDismissBoxValue) {
-    val (color, icon, alignment) = when (direction) {
-        SwipeToDismissBoxValue.EndToStart -> Triple(Duo.Red, Icons.Filled.Delete, Alignment.CenterEnd)
-        SwipeToDismissBoxValue.StartToEnd -> Triple(Duo.Purple, Icons.Filled.Star, Alignment.CenterStart)
-        SwipeToDismissBoxValue.Settled -> Triple(Color.Transparent, null, Alignment.Center)
-    }
-    Box(
-        Modifier
-            .fillMaxSize()
-            .padding(bottom = 4.dp)
-            .background(color, DuoShape)
-            .padding(horizontal = 24.dp),
-        contentAlignment = alignment,
-    ) {
-        if (icon != null) Icon(icon, contentDescription = null, tint = Color.White)
     }
 }
 

@@ -51,6 +51,7 @@ import dev.me.app.domain.cumulativeByDay
 import dev.me.app.ui.components.DuoCard
 import dev.me.app.ui.components.PointsPill
 import dev.me.app.ui.components.SectionLabel
+import dev.me.app.ui.components.SwipeToDelete
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -63,7 +64,7 @@ import java.time.ZoneId
 class ProjectDetailViewModel(
     private val projectId: Long,
     private val projectDao: ProjectDao,
-    taskDao: TaskDao,
+    private val taskDao: TaskDao,
 ) : ViewModel() {
     val project: StateFlow<Project?> = projectDao.observe(projectId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -85,6 +86,9 @@ class ProjectDetailViewModel(
     fun update(name: String, color: Int) = viewModelScope.launch {
         project.value?.let { projectDao.update(it.copy(name = name, color = color)) }
     }
+
+    /** Supprime définitivement une tâche archivée : ses points quittent le projet et le score. */
+    fun deleteTask(task: Task) = viewModelScope.launch { taskDao.delete(task.id) }
 
     /** Les tâches archivées repassent « non classées » (clé étrangère SET NULL). */
     fun delete() = viewModelScope.launch { projectDao.delete(projectId) }
@@ -154,24 +158,35 @@ fun ProjectDetailScreen(
             }
         }
         if (tasks.isNotEmpty()) {
-            item(key = "tasks-header") { SectionLabel("Tâches archivées", Modifier.padding(top = 12.dp)) }
+            item(key = "tasks-header") {
+                Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    SectionLabel("Tâches archivées")
+                    Text(
+                        "← glisser pour supprimer (retire ses points)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.outline,
+                    )
+                }
+            }
         }
         items(tasks, key = { it.id }) { task ->
-            DuoCard(
-                Modifier.fillMaxWidth(),
-                face = color.copy(alpha = 0.12f).compositeOver(colors.surface),
-                border = color.copy(alpha = 0.45f).compositeOver(colors.surface),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        task.title,
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    task.points?.let { PointsPill(it, auto = false) }
+            SwipeToDelete(onDelete = { viewModel.deleteTask(task) }, modifier = Modifier.animateItem()) {
+                DuoCard(
+                    Modifier.fillMaxWidth(),
+                    face = color.copy(alpha = 0.12f).compositeOver(colors.surface),
+                    border = color.copy(alpha = 0.45f).compositeOver(colors.surface),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            task.title,
+                            style = MaterialTheme.typography.bodyLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        task.points?.let { PointsPill(it, auto = false) }
+                    }
                 }
             }
         }
