@@ -6,6 +6,7 @@ Application Android native (Kotlin + Jetpack Compose + Material 3), données 100
 
 | Onglet | Contenu |
 |---|---|
+| **Tâches** | Une pile (LIFO) : on empile ses tâches, on dépile celle du sommet une fois faite. Chaque tâche vaut 1–10 points, fixés à la main ou estimés par un LLM ✨ |
 | **Aujourd'hui** | Check-in d'humeur (1–5), intention du jour, gratitude |
 | **Habitudes** | Habitudes quotidiennes à cocher, avec série de jours consécutifs 🔥 |
 | **Respirer** | Respiration guidée animée : cohérence cardiaque 5-5, carrée 4-4-4-4, 4-7-8 |
@@ -43,17 +44,44 @@ Installé sans sudo dans le home :
 ./gradlew installDebug         # installe sur l'appareil connecté (adb)
 ```
 
-## Lancer sur un téléphone depuis WSL
+## Estimation automatique des points (LLM)
 
-L'émulateur Android ne tourne pas bien dans WSL2. Options :
+N'importe quelle API compatible OpenAI (`POST {url}/chat/completions`). Par défaut **Groq** (offre gratuite, sans carte) :
+1. Crée une clé sur https://console.groq.com/keys
+2. Dans l'app : onglet Tâches → ⚙️ → colle la clé → Enregistrer.
 
-1. **Téléphone en débogage sans fil** (le plus simple) : Options développeur → Débogage sans fil → « Associer avec un code », puis
-   `adb pair <ip>:<port>` et `adb connect <ip>:<port>`, puis `./gradlew installDebug`.
-2. **Android Studio côté Windows** : ouvrir le dossier `\\wsl$\<distro>\home\vdiseren\dev\me` et utiliser son émulateur.
-3. Copier l'APK sur le téléphone et l'installer à la main.
+La clé est stockée uniquement sur le téléphone (DataStore), jamais dans le code.
+Modèle et URL sont modifiables dans les réglages (ex. Gemini : `https://generativelanguage.googleapis.com/v1beta/openai`).
+
+## Voir l'app tourner
+
+### A. Émulateur dans WSL (fenêtre WSLg)
+
+Une seule fois : `sudo usermod -aG kvm $USER`, puis dans PowerShell `wsl --shutdown` et rouvre le terminal.
+
+```bash
+scripts/emulator.sh &     # démarre l'AVD « Me_Pixel » (Android 16)
+scripts/dev.sh            # recompile + réinstalle + relance à chaque sauvegarde
+```
+
+### B. Directement sur ton téléphone (Wi-Fi, même réseau)
+
+1. Téléphone : Paramètres → À propos → appuie 7× sur « Numéro de build » pour activer les Options développeur.
+2. Options développeur → **Débogage sans fil** → activer → « Associer l'appareil avec un code ».
+3. Dans le terminal :
+   ```bash
+   adb pair 192.168.x.x:PORT_ASSOCIATION     # saisir le code à 6 chiffres
+   adb connect 192.168.x.x:PORT_PRINCIPAL    # le port affiché sur l'écran « Débogage sans fil »
+   scripts/dev.sh
+   ```
+
+`scripts/dev.sh` donne un cycle « sauvegarde → app relancée » d'environ 5–15 s.
+Pour du vrai *hot reload* (modifs Compose visibles sans relancer, et `@Preview` dans l'éditeur), il faut
+**Android Studio** et sa fonction *Live Edit*, sur le même appareil adb.
 
 ## Pistes suivantes
 
+- Historique des tâches dépilées et graphique des points
 - Rappels quotidiens (notifications WorkManager) pour le check-in
 - Graphique d'humeur sur 30 jours
 - Note libre / journal plus riche, édition des jours passés

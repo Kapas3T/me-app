@@ -40,3 +40,16 @@ data class HabitCheck(
     val habitId: Long,
     val epochDay: Long,
 )
+
+/** Une tâche de la pile. La pile se lit du plus récent (sommet) au plus ancien. */
+@Entity(tableName = "tasks")
+data class Task(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    /** null tant que l'estimation automatique n'a pas abouti. */
+    val points: Int? = null,
+    val autoPoints: Boolean = false,
+    val createdAt: Long = System.currentTimeMillis(),
+    /** Renseigné quand la tâche est dépilée. */
+    val doneAt: Long? = null,
+)

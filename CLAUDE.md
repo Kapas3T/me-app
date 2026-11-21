@@ -7,3 +7,6 @@
 - Toute modif d'entité Room → incrémenter `version` dans `AppDatabase` et écrire une migration (schémas exportés dans `app/schemas`).
 - Logique pure dans `domain/` avec tests JUnit dans `app/src/test`.
 - Vérifier : `./gradlew assembleDebug testDebugUnitTest` (JDK dans `~/.local/jdk`, SDK dans `~/Android/Sdk`).
+- Écran Tâches = pile LIFO (`TaskDao.observeStack`, sommet = plus récent). Points 1..10 (`domain/Points.kt`).
+- LLM : client HTTP minimal (`data/PointsEstimator.kt`, API compatible OpenAI), config dans DataStore (`data/Settings.kt`). Ne jamais committer de clé.
+- Dev sur appareil : `scripts/dev.sh` (rebuild + install + relance auto), `scripts/emulator.sh` (AVD Me_Pixel).
