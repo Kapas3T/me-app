@@ -62,10 +62,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.me.app.MeApp
+import dev.me.app.data.AppPrefs
 import dev.me.app.data.PointsEstimator
 import dev.me.app.data.Project
 import dev.me.app.data.ProjectDao
 import dev.me.app.data.ProjectSummary
+import dev.me.app.data.SettingsRepository
 import dev.me.app.data.Task
 import dev.me.app.data.TaskDao
 import dev.me.app.domain.MAX_POINTS
@@ -105,7 +107,11 @@ class TasksViewModel(
     private val dao: TaskDao,
     private val projectDao: ProjectDao,
     private val estimator: PointsEstimator,
+    settings: SettingsRepository,
 ) : ViewModel() {
+    val prefs: StateFlow<AppPrefs> = settings.prefs
+        .stateIn(viewModelScope, SharingStarted.Eagerly, AppPrefs())
+
     private val startOfToday = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     val stack: StateFlow<List<Task>> = dao.observeStack()
@@ -174,7 +180,7 @@ class TasksViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as MeApp
-                TasksViewModel(app.database.taskDao(), app.database.projectDao(), app.pointsEstimator)
+                TasksViewModel(app.database.taskDao(), app.database.projectDao(), app.pointsEstimator, app.settings)
             }
         }
     }
@@ -195,6 +201,7 @@ fun TasksScreen(
     var editing by remember { mutableStateOf<Task?>(null) }
     var archivingTask by remember { mutableStateOf<Task?>(null) }
     val projects by viewModel.projects.collectAsStateWithLifecycle()
+    val prefs by viewModel.prefs.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         viewModel.errors.collect { snackbar.showSnackbar(it) }
@@ -202,7 +209,7 @@ fun TasksScreen(
 
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Header(total = total, today = today, onOpenSettings = onOpenSettings)
-        PushBar(onPush = viewModel::push)
+        PushBar(defaultAuto = prefs.autoPointsByDefault, onPush = viewModel::push)
         Spacer(Modifier.size(16.dp))
 
         LazyColumn(
@@ -226,7 +233,7 @@ fun TasksScreen(
                         task = task,
                         estimating = task.id in estimating,
                         onPop = {
-                            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                            if (prefs.haptics) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                             viewModel.pop(task)
                         },
                         onEdit = { editing = task },
@@ -326,9 +333,9 @@ private fun Header(total: Int, today: Int, onOpenSettings: () -> Unit) {
 }
 
 @Composable
-private fun PushBar(onPush: (title: String, manualPoints: Int?) -> Unit) {
+private fun PushBar(defaultAuto: Boolean, onPush: (title: String, manualPoints: Int?) -> Unit) {
     var title by rememberSaveable { mutableStateOf("") }
-    var auto by rememberSaveable { mutableStateOf(true) }
+    var auto by rememberSaveable(defaultAuto) { mutableStateOf(defaultAuto) }
     var points by rememberSaveable { mutableIntStateOf(3) }
     val submit = {
         onPush(title.trim(), if (auto) null else points)

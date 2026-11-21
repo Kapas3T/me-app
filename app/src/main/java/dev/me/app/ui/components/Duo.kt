@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -150,10 +151,13 @@ fun DuoToggle(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    // Teintes calculées sur la surface : bleu pâle en clair, bleu nuit en sombre.
+    val selectedFace = Duo.Blue.copy(alpha = 0.15f).compositeOver(colors.surface)
+    val selectedBorder = Duo.Blue.copy(alpha = 0.55f).compositeOver(colors.surface)
     DuoPressable(
-        face = if (selected) Duo.BlueLight else colors.surface,
-        shadow = if (selected) Duo.BlueBorder else colors.outlineVariant,
-        border = if (selected) Duo.BlueBorder else colors.outlineVariant,
+        face = if (selected) selectedFace else colors.surface,
+        shadow = if (selected) selectedBorder else colors.outlineVariant,
+        border = if (selected) selectedBorder else colors.outlineVariant,
         onClick = onClick,
         modifier = modifier,
         depth = 3.dp,
@@ -256,4 +260,26 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.outline,
         modifier = modifier.fillMaxWidth(),
     )
+}
+
+/** Interrupteur : piste verte quand activé, pastille blanche qui glisse. */
+@Composable
+fun DuoSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val knobOffset by animateDpAsState(if (checked) 22.dp else 0.dp, tween(120), label = "knob")
+    val track = if (checked) Duo.Green else colors.outlineVariant
+    Box(
+        Modifier
+            .size(width = 56.dp, height = 34.dp)
+            .background(track, RoundedCornerShape(17.dp))
+            .clickable(remember { MutableInteractionSource() }, indication = null) { onCheckedChange(!checked) }
+            .padding(4.dp),
+    ) {
+        Box(
+            Modifier
+                .offset(x = knobOffset)
+                .size(26.dp)
+                .background(Color.White, RoundedCornerShape(13.dp)),
+        )
+    }
 }

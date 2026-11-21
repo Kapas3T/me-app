@@ -9,6 +9,7 @@ Application Android native (Kotlin + Jetpack Compose + Material 3), données 100
 | **Tâches** | Une pile (LIFO) : on empile ses tâches, on dépile celle du sommet une fois faite ; les tâches terminées restent visibles, grisées. Chaque tâche vaut 1–10 points, fixés à la main ou estimés par un LLM ✨ |
 | **Aujourd'hui** | Page d'accueil du quotidien : check-in d'humeur (1–5), habitudes à cocher avec série de jours consécutifs 🔥, intention du jour, gratitude |
 | **Respirer** | Respiration guidée animée : cohérence cardiaque 5-5, carrée 4-4-4-4, 4-7-8 |
+| **Réglages** (⚙️) | Thème (système/clair/sombre), mode de points par défaut, vibrations, configuration de l'IA avec test |
 | **Journal** | Historique des check-ins |
 
 ## Stack
@@ -47,7 +48,7 @@ Installé sans sudo dans le home :
 
 N'importe quelle API compatible OpenAI (`POST {url}/chat/completions`). Par défaut **Groq** (offre gratuite, sans carte) :
 1. Crée une clé sur https://console.groq.com/keys
-2. Dans l'app : onglet Tâches → ⚙️ → colle la clé → Enregistrer.
+2. Dans l'app : ⚙️ Réglages → Estimation IA → colle la clé → Tester → Enregistrer.
 
 La clé est stockée uniquement sur le téléphone (DataStore), jamais dans le code.
 Modèle et URL sont modifiables dans les réglages (ex. Gemini : `https://generativelanguage.googleapis.com/v1beta/openai`).

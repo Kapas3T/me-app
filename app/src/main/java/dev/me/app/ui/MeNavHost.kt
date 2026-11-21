@@ -90,7 +90,7 @@ fun MeNavHost() {
             ) { entry ->
                 ProjectDetailScreen(projectId = entry.arguments!!.getLong("id"), onBack = { navController.popBackStack() })
             }
-            composable(Tab.Today.route) { TodayScreen() }
+            composable(Tab.Today.route) { TodayScreen(onOpenSettings = { navController.navigate(SETTINGS_ROUTE) }) }
             composable(Tab.Breathe.route) { BreatheScreen() }
             composable(Tab.Journal.route) { JournalScreen() }
         }

@@ -24,7 +24,6 @@ object Duo {
     val GreenShadow = Color(0xFF58A700)
     val Blue = Color(0xFF1CB0F6)
     val BlueShadow = Color(0xFF1899D6)
-    val BlueLight = Color(0xFFDDF4FF)
     val BlueBorder = Color(0xFF84D8FF)
     val Red = Color(0xFFFF4B4B)
     val RedShadow = Color(0xFFEA2B2B)
