@@ -25,7 +25,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -188,7 +187,6 @@ class TasksViewModel(
 
 @Composable
 fun TasksScreen(
-    onOpenSettings: () -> Unit,
     viewModel: TasksViewModel = viewModel(factory = TasksViewModel.Factory),
 ) {
     val stack by viewModel.stack.collectAsStateWithLifecycle()
@@ -208,7 +206,7 @@ fun TasksScreen(
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        Header(total = total, today = today, onOpenSettings = onOpenSettings)
+        Header(total = total, today = today)
         PushBar(defaultAuto = prefs.autoPointsByDefault, onPush = viewModel::push)
         Spacer(Modifier.size(16.dp))
 
@@ -309,7 +307,7 @@ fun TasksScreen(
 }
 
 @Composable
-private fun Header(total: Int, today: Int, onOpenSettings: () -> Unit) {
+private fun Header(total: Int, today: Int) {
     Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Ma pile", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
         Column(horizontalAlignment = Alignment.End) {
@@ -320,15 +318,6 @@ private fun Header(total: Int, today: Int, onOpenSettings: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Spacer(Modifier.width(12.dp))
-        Icon(
-            Icons.Filled.Settings,
-            contentDescription = "Réglages",
-            tint = MaterialTheme.colorScheme.outline,
-            modifier = Modifier
-                .size(28.dp)
-                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onOpenSettings),
-        )
     }
 }
 

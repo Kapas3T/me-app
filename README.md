@@ -8,8 +8,7 @@ Application Android native (Kotlin + Jetpack Compose + Material 3), données 100
 |---|---|
 | **Tâches** | Une pile (LIFO) : on empile ses tâches, on dépile celle du sommet une fois faite ; les tâches terminées restent visibles, grisées. Chaque tâche vaut 1–10 points, fixés à la main ou estimés par un LLM ✨ |
 | **Aujourd'hui** | Page d'accueil du quotidien : check-in d'humeur (1–5), habitudes à cocher avec série de jours consécutifs 🔥, intention du jour, gratitude |
-| **Respirer** | Respiration guidée animée : cohérence cardiaque 5-5, carrée 4-4-4-4, 4-7-8 |
-| **Réglages** (⚙️) | Thème (système/clair/sombre), mode de points par défaut, vibrations, configuration de l'IA avec test |
+| **Réglages** | Thème (système/clair/sombre), mode de points par défaut, vibrations, configuration de l'IA avec test |
 | **Journal** | Historique des check-ins |
 
 ## Stack

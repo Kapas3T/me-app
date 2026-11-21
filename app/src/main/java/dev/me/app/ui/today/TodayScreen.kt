@@ -1,18 +1,12 @@
 package dev.me.app.ui.today
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -20,10 +14,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -78,7 +70,7 @@ class TodayViewModel(private val dao: DailyEntryDao) : ViewModel() {
 private val dateFormatter = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH)
 
 @Composable
-fun TodayScreen(onOpenSettings: () -> Unit, viewModel: TodayViewModel = viewModel(factory = TodayViewModel.Factory)) {
+fun TodayScreen(viewModel: TodayViewModel = viewModel(factory = TodayViewModel.Factory)) {
     val entry by viewModel.entry.collectAsStateWithLifecycle()
     val loaded = entry ?: return
 
@@ -89,21 +81,10 @@ fun TodayScreen(onOpenSettings: () -> Unit, viewModel: TodayViewModel = viewMode
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                LocalDate.now().format(dateFormatter).replaceFirstChar { it.uppercase() },
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.weight(1f),
-            )
-            Icon(
-                Icons.Filled.Settings,
-                contentDescription = "Réglages",
-                tint = MaterialTheme.colorScheme.outline,
-                modifier = Modifier
-                    .size(28.dp)
-                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onOpenSettings),
-            )
-        }
+        Text(
+            LocalDate.now().format(dateFormatter).replaceFirstChar { it.uppercase() },
+            style = MaterialTheme.typography.headlineMedium,
+        )
 
         Text("Comment te sens-tu ?", style = MaterialTheme.typography.titleLarge)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

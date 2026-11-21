@@ -17,8 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Create
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +38,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import dev.me.app.ui.breathe.BreatheScreen
 import dev.me.app.ui.journal.JournalScreen
 import dev.me.app.ui.projects.ProjectDetailScreen
 import dev.me.app.ui.projects.ProjectsScreen
@@ -51,11 +50,9 @@ private enum class Tab(val route: String, val label: String, val icon: ImageVect
     Tasks("tasks", "Tâches", Icons.AutoMirrored.Filled.List, Duo.Green),
     Projects("projects", "Projets", Icons.Filled.Star, Duo.Purple),
     Today("today", "Aujourd'hui", Icons.Filled.Home, Duo.Orange),
-    Breathe("breathe", "Respirer", Icons.Filled.Favorite, Duo.Teal),
     Journal("journal", "Journal", Icons.Filled.Create, Duo.Red),
+    Settings("settings", "Réglages", Icons.Filled.Settings, Duo.Blue),
 }
-
-private const val SETTINGS_ROUTE = "settings"
 
 @Composable
 fun MeNavHost() {
@@ -81,8 +78,7 @@ fun MeNavHost() {
             startDestination = Tab.Tasks.route,
             modifier = Modifier.padding(padding),
         ) {
-            composable(Tab.Tasks.route) { TasksScreen(onOpenSettings = { navController.navigate(SETTINGS_ROUTE) }) }
-            composable(SETTINGS_ROUTE) { SettingsScreen(onBack = { navController.popBackStack() }) }
+            composable(Tab.Tasks.route) { TasksScreen() }
             composable(Tab.Projects.route) { ProjectsScreen(onOpen = { navController.navigate("project/$it") }) }
             composable(
                 "project/{id}",
@@ -90,9 +86,9 @@ fun MeNavHost() {
             ) { entry ->
                 ProjectDetailScreen(projectId = entry.arguments!!.getLong("id"), onBack = { navController.popBackStack() })
             }
-            composable(Tab.Today.route) { TodayScreen(onOpenSettings = { navController.navigate(SETTINGS_ROUTE) }) }
-            composable(Tab.Breathe.route) { BreatheScreen() }
+            composable(Tab.Today.route) { TodayScreen() }
             composable(Tab.Journal.route) { JournalScreen() }
+            composable(Tab.Settings.route) { SettingsScreen() }
         }
     }
 }

@@ -15,4 +15,4 @@
 - Projets : `Project` (nom + couleur ARGB) ; une tâche dépilée y est archivée via `Task.projectId` (FK SET NULL). Sur l'écran Tâches, glisser une tâche terminée à gauche = la masquer (`Task.hidden`, ses points restent dans le score), à droite = archiver (elle quitte « Terminées » après une courte animation aux couleurs du projet).
 - Graphique de projet = cumul quotidien des points (`domain/Progress.kt`), Canvas maison dans `ui/projects/ProgressChart.kt` (une série, pas de légende, sélection au doigt).
 - Suppression définitive (`TaskDao.delete`) = les points quittent le score : réservée aux tâches de la pile (dialogue d'édition) et aux tâches archivées (glisser à gauche dans la page projet).
-- Réglages (`ui/settings`, engrenage sur Tâches et Aujourd'hui) : thème, points par défaut, vibrations (`AppPrefs`), IA (`LlmConfig`) avec bouton Tester. Tout est dans le DataStore `settings` (`data/Settings.kt`).
+- Réglages (`ui/settings`, dernier onglet de la barre du bas) : thème, points par défaut, vibrations (`AppPrefs`), IA (`LlmConfig`) avec bouton Tester. Tout est dans le DataStore `settings` (`data/Settings.kt`).
