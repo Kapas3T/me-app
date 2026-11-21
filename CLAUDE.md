@@ -12,3 +12,5 @@
 - Dev sur appareil : `scripts/dev.sh` (rebuild + install + relance auto), `scripts/emulator.sh` (AVD Me_Pixel).
 - Style « Duolingo-like » : utiliser les composants de `ui/components/Duo.kt` (DuoButton, DuoCard, DuoToggle, DuoTextField, DuoCheck) et les couleurs `Duo.*` de `ui/theme/Theme.kt` plutôt que les composants Material (pas de ripple, boutons en relief, police Nunito). Ne pas reprendre de logo/mascotte/police de la marque Duolingo.
 - Tâches dépilées : restent affichées grisées sous la pile (`TaskDao.observeDone`).
+- Projets : `Project` (nom + couleur ARGB) ; une tâche dépilée y est archivée via `Task.projectId` (FK SET NULL). Sur l'écran Tâches, glisser une tâche terminée à gauche = supprimer, à droite = archiver (elle quitte « Terminées » après une courte animation aux couleurs du projet).
+- Graphique de projet = cumul quotidien des points (`domain/Progress.kt`), Canvas maison dans `ui/projects/ProgressChart.kt` (une série, pas de légende, sélection au doigt).

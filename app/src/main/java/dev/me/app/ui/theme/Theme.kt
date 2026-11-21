@@ -7,6 +7,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -29,7 +31,18 @@ object Duo {
     val Orange = Color(0xFFFF9600)
     val Gold = Color(0xFFFFC800)
     val Purple = Color(0xFFCE82FF)
+    val Pink = Color(0xFFFF86D0)
+    val Teal = Color(0xFF00CD9C)
+
+    /** Couleurs proposées pour les projets. */
+    val ProjectColors = listOf(Green, Blue, Purple, Orange, Red, Teal, Pink, Gold)
 }
+
+/** Teinte « ombre » d'une couleur pour l'effet relief. */
+fun Color.shade(): Color = lerp(this, Color.Black, 0.18f)
+
+/** Texte lisible posé sur cette couleur : blanc sur les couleurs soutenues, gris foncé sur les claires (or, rose). */
+fun Color.onColor(): Color = if (luminance() > 0.5f) Color(0xFF4B4B4B) else Color.White
 
 private val LightColors = lightColorScheme(
     primary = Duo.Green,

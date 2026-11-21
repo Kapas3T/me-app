@@ -1,5 +1,7 @@
 package dev.me.app.ui.tasks
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +21,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
@@ -27,6 +31,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,6 +63,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.me.app.MeApp
 import dev.me.app.data.PointsEstimator
+import dev.me.app.data.Project
+import dev.me.app.data.ProjectDao
+import dev.me.app.data.ProjectSummary
 import dev.me.app.data.Task
 import dev.me.app.data.TaskDao
 import dev.me.app.domain.MAX_POINTS
@@ -63,16 +74,22 @@ import dev.me.app.ui.components.DuoButton
 import dev.me.app.ui.components.DuoButtonStyle
 import dev.me.app.ui.components.DuoCard
 import dev.me.app.ui.components.DuoPressable
+import dev.me.app.ui.components.DuoShape
 import dev.me.app.ui.components.DuoTextField
 import dev.me.app.ui.components.DuoToggle
 import dev.me.app.ui.components.DuoToggleLabel
 import dev.me.app.ui.components.PointsPill
 import dev.me.app.ui.components.SectionLabel
+import dev.me.app.ui.projects.ProjectPickerDialog
 import dev.me.app.ui.theme.Duo
+import dev.me.app.ui.theme.onColor
+import dev.me.app.ui.theme.shade
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -80,13 +97,29 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
 
-class TasksViewModel(private val dao: TaskDao, private val estimator: PointsEstimator) : ViewModel() {
+/** Tâche terminée affichée sous la pile ; [project] est renseigné pendant l'animation d'archivage. */
+data class DoneRow(val task: Task, val project: Project?)
+
+class TasksViewModel(
+    private val dao: TaskDao,
+    private val projectDao: ProjectDao,
+    private val estimator: PointsEstimator,
+) : ViewModel() {
     private val startOfToday = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     val stack: StateFlow<List<Task>> = dao.observeStack()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-    val done: StateFlow<List<Task>> = dao.observeDone()
+    val projects: StateFlow<List<ProjectSummary>> = projectDao.observeSummaries()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Tâches tout juste archivées : encore visibles, aux couleurs du projet, le temps de l'animation. */
+    private val archiving = MutableStateFlow<Set<Long>>(emptySet())
+
+    val done: StateFlow<List<DoneRow>> = combine(dao.observeDone(), projects, archiving) { tasks, projects, archiving ->
+        val byId = projects.associate { it.project.id to it.project }
+        tasks.filter { it.projectId == null || it.id in archiving }
+            .map { DoneRow(it, it.projectId?.let(byId::get)) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val totalPoints: StateFlow<Int> = dao.observeTotalPoints()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
     val todayPoints: StateFlow<Int> = dao.observePointsSince(startOfToday)
@@ -121,11 +154,23 @@ class TasksViewModel(private val dao: TaskDao, private val estimator: PointsEsti
 
     fun delete(task: Task) = viewModelScope.launch { dao.delete(task.id) }
 
+    fun archive(task: Task, project: Project) = viewModelScope.launch {
+        archiving.update { it + task.id }
+        dao.setProject(task.id, project.id)
+        delay(900)
+        archiving.update { it - task.id }
+    }
+
+    fun createProjectAndArchive(task: Task, name: String, color: Int) = viewModelScope.launch {
+        val id = projectDao.insert(Project(name = name, color = color))
+        archive(task, Project(id = id, name = name, color = color))
+    }
+
     companion object {
         val Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as MeApp
-                TasksViewModel(app.database.taskDao(), app.pointsEstimator)
+                TasksViewModel(app.database.taskDao(), app.database.projectDao(), app.pointsEstimator)
             }
         }
     }
@@ -144,6 +189,8 @@ fun TasksScreen(
     val snackbar = remember { SnackbarHostState() }
     val haptics = LocalHapticFeedback.current
     var editing by remember { mutableStateOf<Task?>(null) }
+    var archivingTask by remember { mutableStateOf<Task?>(null) }
+    val projects by viewModel.projects.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         viewModel.errors.collect { snackbar.showSnackbar(it) }
@@ -197,13 +244,41 @@ fun TasksScreen(
                 item(key = "done-header") {
                     SectionLabel("Terminées", Modifier.animateItem().padding(top = 16.dp, bottom = 2.dp))
                 }
-                items(done, key = { it.id }) { task ->
-                    DoneTaskCard(task, Modifier.animateItem())
+                item(key = "done-hint") {
+                    Text(
+                        "← supprimer · archiver dans un projet →",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.animateItem(),
+                    )
+                }
+                items(done, key = { it.task.id }) { row ->
+                    SwipeableDoneTask(
+                        row = row,
+                        onDelete = { viewModel.delete(row.task) },
+                        onArchive = { archivingTask = row.task },
+                        modifier = Modifier.animateItem(),
+                    )
                 }
             }
         }
 
         SnackbarHost(snackbar)
+    }
+
+    archivingTask?.let { task ->
+        ProjectPickerDialog(
+            projects = projects,
+            onDismiss = { archivingTask = null },
+            onPick = { project ->
+                viewModel.archive(task, project)
+                archivingTask = null
+            },
+            onCreate = { name, color ->
+                viewModel.createProjectAndArchive(task, name, color)
+                archivingTask = null
+            },
+        )
     }
 
     editing?.let { task ->
@@ -376,27 +451,79 @@ private fun StackedTaskCard(
     }
 }
 
+/** Glisser à gauche : supprimer. Glisser à droite : choisir un projet où archiver. */
 @Composable
-private fun DoneTaskCard(task: Task, modifier: Modifier = Modifier) {
+private fun SwipeableDoneTask(row: DoneRow, onDelete: () -> Unit, onArchive: () -> Unit, modifier: Modifier = Modifier) {
+    val state = rememberSwipeToDismissBoxState()
+    val scope = rememberCoroutineScope()
+    SwipeToDismissBox(
+        state = state,
+        modifier = modifier,
+        gesturesEnabled = row.project == null,
+        backgroundContent = { SwipeBackground(state.dismissDirection) },
+        onDismiss = { direction ->
+            when (direction) {
+                SwipeToDismissBoxValue.EndToStart -> onDelete()
+                SwipeToDismissBoxValue.StartToEnd -> {
+                    // La carte revient en place ; elle partira une fois le projet choisi.
+                    scope.launch { state.reset() }
+                    onArchive()
+                }
+                SwipeToDismissBoxValue.Settled -> Unit
+            }
+        },
+    ) {
+        DoneTaskCard(row)
+    }
+}
+
+@Composable
+private fun SwipeBackground(direction: SwipeToDismissBoxValue) {
+    val (color, icon, alignment) = when (direction) {
+        SwipeToDismissBoxValue.EndToStart -> Triple(Duo.Red, Icons.Filled.Delete, Alignment.CenterEnd)
+        SwipeToDismissBoxValue.StartToEnd -> Triple(Duo.Purple, Icons.Filled.Star, Alignment.CenterStart)
+        SwipeToDismissBoxValue.Settled -> Triple(Color.Transparent, null, Alignment.Center)
+    }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .padding(bottom = 4.dp)
+            .background(color, DuoShape)
+            .padding(horizontal = 24.dp),
+        contentAlignment = alignment,
+    ) {
+        if (icon != null) Icon(icon, contentDescription = null, tint = Color.White)
+    }
+}
+
+@Composable
+private fun DoneTaskCard(row: DoneRow) {
     val colors = MaterialTheme.colorScheme
+    val task = row.task
+    val projectColor = row.project?.let { Color(it.color) }
+    // Pendant l'archivage, la carte prend la couleur du projet avant de rejoindre sa catégorie.
+    val face by animateColorAsState(projectColor ?: colors.surfaceVariant, label = "face")
+    val border by animateColorAsState(projectColor?.shade() ?: colors.outlineVariant, label = "border")
+    val ink = projectColor?.onColor() ?: colors.outline
     DuoCard(
-        modifier.fillMaxWidth(),
-        face = colors.surfaceVariant,
+        Modifier.fillMaxWidth(),
+        face = face,
+        border = border,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Check, contentDescription = null, tint = colors.outline, modifier = Modifier.size(20.dp))
+            Icon(Icons.Filled.Check, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
             Text(
-                task.title,
+                if (row.project != null) "${task.title} → ${row.project.name}" else task.title,
                 style = MaterialTheme.typography.bodyMedium,
-                color = colors.outline,
-                textDecoration = TextDecoration.LineThrough,
+                color = ink,
+                textDecoration = if (row.project == null) TextDecoration.LineThrough else null,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            task.points?.let { PointsPill(it, auto = false, muted = true) }
+            task.points?.let { PointsPill(it, auto = false, muted = true, tint = projectColor?.let { ink }) }
         }
     }
 }

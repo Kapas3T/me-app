@@ -41,8 +41,29 @@ data class HabitCheck(
     val epochDay: Long,
 )
 
+/** Un objectif vers lequel on archive des tâches dépilées. */
+@Entity(tableName = "projects")
+data class Project(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    /** Couleur ARGB, choisie dans la palette des projets. */
+    val color: Int,
+    val createdAt: Long = System.currentTimeMillis(),
+)
+
 /** Une tâche de la pile. La pile se lit du plus récent (sommet) au plus ancien. */
-@Entity(tableName = "tasks")
+@Entity(
+    tableName = "tasks",
+    foreignKeys = [
+        ForeignKey(
+            entity = Project::class,
+            parentColumns = ["id"],
+            childColumns = ["projectId"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
+    ],
+    indices = [Index("projectId")],
+)
 data class Task(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
@@ -52,4 +73,6 @@ data class Task(
     val createdAt: Long = System.currentTimeMillis(),
     /** Renseigné quand la tâche est dépilée. */
     val doneAt: Long? = null,
+    /** Projet auquel la tâche dépilée a été archivée. */
+    val projectId: Long? = null,
 )

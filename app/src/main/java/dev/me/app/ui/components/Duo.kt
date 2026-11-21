@@ -232,8 +232,8 @@ fun DuoTextField(
 
 /** Pastille de points dorée. */
 @Composable
-fun PointsPill(points: Int, auto: Boolean, modifier: Modifier = Modifier, muted: Boolean = false) {
-    val color = if (muted) MaterialTheme.colorScheme.outline else Duo.Orange
+fun PointsPill(points: Int, auto: Boolean, modifier: Modifier = Modifier, muted: Boolean = false, tint: Color? = null) {
+    val color = tint ?: if (muted) MaterialTheme.colorScheme.outline else Duo.Orange
     Box(
         modifier
             .background(color.copy(alpha = 0.14f), RoundedCornerShape(10.dp))
