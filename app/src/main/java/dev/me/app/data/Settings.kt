@@ -21,11 +21,16 @@ data class LlmConfig(
 enum class ThemeMode(val label: String) { System("Système"), Light("Clair"), Dark("Sombre") }
 
 /** Réglages généraux, appliqués dès qu'ils changent. */
+const val DEFAULT_POP_LABEL = "Dépiler"
+const val POP_LABEL_MAX_LENGTH = 24
+
 data class AppPrefs(
     val theme: ThemeMode = ThemeMode.System,
     val haptics: Boolean = true,
     /** Mode de points proposé par défaut quand on empile une tâche. */
     val autoPointsByDefault: Boolean = true,
+    /** Texte du bouton qui dépile le sommet ; vide = texte par défaut. */
+    val popLabel: String = "",
     /** Activé par 7 appuis sur la version : score modifiable, points des tâches sans plafond. */
     val devMode: Boolean = false,
     /** Ajustement manuel du score (mode développeur), ajouté à la somme des points dépilés. */
@@ -41,6 +46,7 @@ class SettingsRepository(private val context: Context) {
     private val themeKey = stringPreferencesKey("theme")
     private val hapticsKey = booleanPreferencesKey("haptics")
     private val autoPointsKey = booleanPreferencesKey("auto_points_default")
+    private val popLabelKey = stringPreferencesKey("pop_label")
     private val devModeKey = booleanPreferencesKey("dev_mode")
     private val scoreAdjustmentKey = intPreferencesKey("score_adjustment")
 
@@ -59,6 +65,7 @@ class SettingsRepository(private val context: Context) {
             theme = prefs[themeKey]?.let { name -> ThemeMode.entries.find { it.name == name } } ?: defaults.theme,
             haptics = prefs[hapticsKey] ?: defaults.haptics,
             autoPointsByDefault = prefs[autoPointsKey] ?: defaults.autoPointsByDefault,
+            popLabel = prefs[popLabelKey] ?: defaults.popLabel,
             devMode = prefs[devModeKey] ?: defaults.devMode,
             scoreAdjustment = prefs[scoreAdjustmentKey] ?: defaults.scoreAdjustment,
         )
@@ -79,6 +86,8 @@ class SettingsRepository(private val context: Context) {
     suspend fun setHaptics(enabled: Boolean) = set(hapticsKey, enabled)
 
     suspend fun setAutoPointsByDefault(auto: Boolean) = set(autoPointsKey, auto)
+
+    suspend fun setPopLabel(label: String) = set(popLabelKey, label)
 
     suspend fun setDevMode(enabled: Boolean) = set(devModeKey, enabled)
 

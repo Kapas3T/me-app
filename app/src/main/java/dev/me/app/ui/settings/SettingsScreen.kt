@@ -37,7 +37,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.me.app.MeApp
 import dev.me.app.data.AppPrefs
+import dev.me.app.data.DEFAULT_POP_LABEL
 import dev.me.app.data.LlmConfig
+import dev.me.app.data.POP_LABEL_MAX_LENGTH
 import dev.me.app.data.PointsEstimator
 import dev.me.app.data.SettingsRepository
 import dev.me.app.data.ThemeMode
@@ -91,6 +93,7 @@ class SettingsViewModel(
     fun setTheme(theme: ThemeMode) = viewModelScope.launch { repository.setTheme(theme) }
     fun setHaptics(enabled: Boolean) = viewModelScope.launch { repository.setHaptics(enabled) }
     fun setAutoPointsByDefault(auto: Boolean) = viewModelScope.launch { repository.setAutoPointsByDefault(auto) }
+    fun setPopLabel(label: String) = viewModelScope.launch { repository.setPopLabel(label) }
     fun setDevMode(enabled: Boolean) = viewModelScope.launch { repository.setDevMode(enabled) }
     fun resetScoreAdjustment() = viewModelScope.launch { repository.setScoreAdjustment(0) }
 
@@ -157,6 +160,18 @@ fun SettingsScreen(viewModel: SettingsViewModel = viewModel(factory = SettingsVi
                 }
                 DuoSwitch(checked = prefs.haptics, onCheckedChange = viewModel::setHaptics)
             }
+            Text("Texte du bouton « Dépiler »", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+            // État local : la frappe reste fluide, chaque modification est enregistrée aussitôt.
+            var popLabel by rememberSaveable { mutableStateOf(prefs.popLabel) }
+            DuoTextField(
+                value = popLabel,
+                onValueChange = {
+                    popLabel = it.take(POP_LABEL_MAX_LENGTH)
+                    viewModel.setPopLabel(popLabel.trim())
+                },
+                placeholder = DEFAULT_POP_LABEL,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
         SectionLabel("Estimation IA des points", Modifier.padding(top = 12.dp))

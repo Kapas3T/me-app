@@ -10,7 +10,7 @@ Application Android native (Kotlin + Jetpack Compose + Material 3), données 100
 | **Projets** | Créer / modifier / supprimer des projets (nom + couleur). Chaque projet affiche la courbe cumulée des points validés et ses tâches archivées (glisser à gauche pour en supprimer une, ce qui retire ses points) |
 | **Aujourd'hui** | Page d'accueil du quotidien : check-in d'humeur (1–5), habitudes à cocher avec série de jours consécutifs 🔥, intention du jour, gratitude |
 | **Journal** | Historique des check-ins |
-| **Réglages** | Thème (système/clair/sombre), mode de points par défaut, vibrations, configuration de l'IA avec test. 7 appuis sur la version activent le mode développeur (score modifiable, points sans plafond) |
+| **Réglages** | Thème (système/clair/sombre), mode de points par défaut, vibrations, texte du bouton « Dépiler », configuration de l'IA avec test. 7 appuis sur la version activent le mode développeur (score modifiable, points sans plafond) |
 
 ## Stack
 

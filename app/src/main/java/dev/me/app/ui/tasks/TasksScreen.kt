@@ -66,6 +66,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.me.app.MeApp
 import dev.me.app.data.AppPrefs
+import dev.me.app.data.DEFAULT_POP_LABEL
 import dev.me.app.data.PointsEstimator
 import dev.me.app.data.Project
 import dev.me.app.data.ProjectDao
@@ -275,6 +276,7 @@ fun TasksScreen(
                     if (index == 0) {
                         TopTaskCard(
                             task = task,
+                            popLabel = prefs.popLabel.ifBlank { DEFAULT_POP_LABEL },
                             estimating = task.id in estimating,
                             onPop = {
                                 if (prefs.haptics) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -469,6 +471,7 @@ private fun PointsSlot(task: Task, estimating: Boolean, onRetry: () -> Unit) {
 @Composable
 private fun TopTaskCard(
     task: Task,
+    popLabel: String,
     estimating: Boolean,
     onPop: () -> Unit,
     onEdit: () -> Unit,
@@ -489,7 +492,7 @@ private fun TopTaskCard(
                 PointsSlot(task, estimating, onRetry)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                DuoButton("Dépiler", onClick = onPop, enabled = task.points != null, modifier = Modifier.weight(1f))
+                DuoButton(popLabel, onClick = onPop, enabled = task.points != null, modifier = Modifier.weight(1f))
                 DuoPressable(
                     face = MaterialTheme.colorScheme.surface,
                     shadow = MaterialTheme.colorScheme.outlineVariant,
