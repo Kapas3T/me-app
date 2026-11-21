@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -47,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -89,6 +91,9 @@ import dev.me.app.ui.theme.Duo
 import dev.me.app.ui.theme.onColor
 import dev.me.app.ui.theme.shade
 import kotlinx.coroutines.delay
+import sh.calvin.reorderable.ReorderableCollectionItemScope
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -144,7 +149,10 @@ class TasksViewModel(
     val errors = _errors.receiveAsFlow()
 
     fun push(title: String, manualPoints: Int?) = viewModelScope.launch {
-        val id = dao.insert(Task(title = title, points = manualPoints, autoPoints = manualPoints == null))
+        // Une nouvelle tâche se pose toujours au sommet, même après un réordonnancement.
+        val id = dao.insert(
+            Task(title = title, points = manualPoints, autoPoints = manualPoints == null, stackOrder = dao.maxStackOrder() + 1),
+        )
         if (manualPoints == null) estimate(id, title)
     }
 
@@ -162,6 +170,8 @@ class TasksViewModel(
     }
 
     fun pop(task: Task) = viewModelScope.launch { dao.markDone(task.id) }
+
+    fun reorder(idsTopFirst: List<Long>) = viewModelScope.launch { dao.reorderStack(idsTopFirst) }
 
     fun delete(task: Task) = viewModelScope.launch { dao.delete(task.id) }
 
@@ -207,6 +217,27 @@ fun TasksScreen(
     val projects by viewModel.projects.collectAsStateWithLifecycle()
     val prefs by viewModel.prefs.collectAsStateWithLifecycle()
 
+    // Ordre provisoire pendant un glisser-déposer ; effacé dès que la base renvoie la pile réordonnée.
+    var dragOrder by remember { mutableStateOf<List<Task>?>(null) }
+    LaunchedEffect(stack) { dragOrder = null }
+    val shownStack = dragOrder ?: stack
+    val listState = rememberLazyListState()
+    val reorderState = rememberReorderableLazyListState(listState) { from, to ->
+        val current = dragOrder ?: stack
+        val fromIndex = current.indexOfFirst { it.id == from.key }
+        val toIndex = current.indexOfFirst { it.id == to.key }
+        // Seules les tâches de la pile s'échangent entre elles (pas les terminées ni les en-têtes).
+        if (fromIndex >= 0 && toIndex >= 0) {
+            dragOrder = current.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
+        }
+    }
+    val dragHandle: @Composable ReorderableCollectionItemScope.() -> Modifier = {
+        Modifier.longPressDraggableHandle(
+            onDragStarted = { if (prefs.haptics) haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
+            onDragStopped = { dragOrder?.let { order -> viewModel.reorder(order.map { it.id }) } },
+        )
+    }
+
     LaunchedEffect(Unit) {
         viewModel.errors.collect { snackbar.showSnackbar(it) }
     }
@@ -219,10 +250,11 @@ fun TasksScreen(
 
         LazyColumn(
             Modifier.weight(1f),
+            state = listState,
             verticalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(bottom = 20.dp),
         ) {
-            if (stack.isEmpty()) {
+            if (shownStack.isEmpty()) {
                 item(key = "empty") {
                     Text(
                         "Pile vide 🎉. Bien joué! Ajoute une nouvelle tâche et elle se posera au sommet.",
@@ -232,28 +264,36 @@ fun TasksScreen(
                 }
             }
             // Mêmes clés que dans la section « terminées » : la carte glisse de la pile vers le bas en se dépilant.
-            itemsIndexed(stack, key = { _, task -> task.id }) { index, task ->
-                if (index == 0) {
-                    TopTaskCard(
-                        task = task,
-                        estimating = task.id in estimating,
-                        onPop = {
-                            if (prefs.haptics) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                            viewModel.pop(task)
-                        },
-                        onEdit = { editing = task },
-                        onRetry = { viewModel.estimate(task.id, task.title) },
-                        modifier = Modifier.animateItem(),
-                    )
-                } else {
-                    StackedTaskCard(
-                        task = task,
-                        depth = index,
-                        estimating = task.id in estimating,
-                        onEdit = { editing = task },
-                        onRetry = { viewModel.estimate(task.id, task.title) },
-                        modifier = Modifier.animateItem(),
-                    )
+            // Appui long puis glisser pour réordonner (ReorderableItem gère aussi l'animation des éléments).
+            itemsIndexed(shownStack, key = { _, task -> task.id }) { index, task ->
+                ReorderableItem(reorderState, key = task.id) { isDragging ->
+                    val dragModifier = dragHandle().graphicsLayer {
+                        val scale = if (isDragging) 1.03f else 1f
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    if (index == 0) {
+                        TopTaskCard(
+                            task = task,
+                            estimating = task.id in estimating,
+                            onPop = {
+                                if (prefs.haptics) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                viewModel.pop(task)
+                            },
+                            onEdit = { editing = task },
+                            onRetry = { viewModel.estimate(task.id, task.title) },
+                            modifier = dragModifier,
+                        )
+                    } else {
+                        StackedTaskCard(
+                            task = task,
+                            depth = if (isDragging) 0 else index,
+                            estimating = task.id in estimating,
+                            onEdit = { editing = task },
+                            onRetry = { viewModel.estimate(task.id, task.title) },
+                            modifier = dragModifier,
+                        )
+                    }
                 }
             }
             if (done.isNotEmpty()) {

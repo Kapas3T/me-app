@@ -1,5 +1,6 @@
 package dev.me.app.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -75,4 +76,6 @@ data class Task(
     val doneAt: Long? = null,
     /** Projet auquel la tâche dépilée a été archivée. */
     val projectId: Long? = null,
+    /** Rang dans la pile, le plus grand au sommet ; modifié quand on réordonne par glisser-déposer. */
+    @ColumnInfo(defaultValue = "0") val stackOrder: Long = 0,
 )

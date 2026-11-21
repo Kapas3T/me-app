@@ -6,7 +6,7 @@ Application Android native (Kotlin + Jetpack Compose + Material 3), données 100
 
 | Onglet | Contenu |
 |---|---|
-| **Tâches** | Une pile (LIFO) : on empile ses tâches, on dépile celle du sommet une fois faite. Chaque tâche vaut 1–10 points, fixés à la main ou estimés par un LLM ✨. Les tâches terminées restent visibles, grisées : glisser à gauche pour supprimer (retire ses points), à droite pour archiver dans un projet |
+| **Tâches** | Une pile (LIFO) : on empile ses tâches, on dépile celle du sommet une fois faite, et on peut réordonner la pile par appui long + glisser. Chaque tâche vaut 1–10 points, fixés à la main ou estimés par un LLM ✨. Les tâches terminées restent visibles, grisées : glisser à gauche pour supprimer (retire ses points), à droite pour archiver dans un projet |
 | **Projets** | Créer / modifier / supprimer des projets (nom + couleur). Chaque projet affiche la courbe cumulée des points validés et ses tâches archivées (glisser à gauche pour en supprimer une, ce qui retire ses points) |
 | **Aujourd'hui** | Page d'accueil du quotidien : check-in d'humeur (1–5), habitudes à cocher avec série de jours consécutifs 🔥, intention du jour, gratitude |
 | **Journal** | Historique des check-ins |

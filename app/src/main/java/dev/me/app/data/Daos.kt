@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
@@ -46,8 +47,21 @@ interface HabitDao {
 
 @Dao
 interface TaskDao {
-    @Query("SELECT * FROM tasks WHERE doneAt IS NULL ORDER BY createdAt DESC, id DESC")
+    /** La pile, du sommet vers le bas : rang décroissant, puis la plus récente à rang égal. */
+    @Query("SELECT * FROM tasks WHERE doneAt IS NULL ORDER BY stackOrder DESC, createdAt DESC, id DESC")
     fun observeStack(): Flow<List<Task>>
+
+    @Query("SELECT COALESCE(MAX(stackOrder), 0) FROM tasks WHERE doneAt IS NULL")
+    suspend fun maxStackOrder(): Long
+
+    @Query("UPDATE tasks SET stackOrder = :order WHERE id = :id")
+    suspend fun setStackOrder(id: Long, order: Long)
+
+    /** [idsTopFirst] : la pile complète dans son nouvel ordre, sommet en premier. */
+    @Transaction
+    suspend fun reorderStack(idsTopFirst: List<Long>) {
+        idsTopFirst.forEachIndexed { index, id -> setStackOrder(id, (idsTopFirst.size - index).toLong()) }
+    }
 
     @Query("SELECT * FROM tasks WHERE doneAt IS NOT NULL ORDER BY doneAt DESC")
     fun observeDone(): Flow<List<Task>>
