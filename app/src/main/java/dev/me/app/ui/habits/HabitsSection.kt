@@ -4,11 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.IconButton
@@ -17,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -79,30 +77,22 @@ class HabitsViewModel(private val dao: HabitDao) : ViewModel() {
     }
 }
 
+/** Section « habitudes du jour » affichée sur la page d'accueil. */
 @Composable
-fun HabitsScreen(viewModel: HabitsViewModel = viewModel(factory = HabitsViewModel.Factory)) {
+fun HabitsSection(viewModel: HabitsViewModel = viewModel(factory = HabitsViewModel.Factory)) {
     val rows by viewModel.rows.collectAsStateWithLifecycle()
     var newHabit by rememberSaveable { mutableStateOf("") }
 
-    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Mes habitudes", style = MaterialTheme.typography.headlineMedium)
-
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            DuoTextField(
-                value = newHabit,
-                onValueChange = { newHabit = it },
-                placeholder = "Nouvelle habitude",
-                modifier = Modifier.weight(1f),
-            )
-            DuoButton(
-                "Ajouter",
-                onClick = {
-                    viewModel.add(newHabit.trim())
-                    newHabit = ""
-                },
-                enabled = newHabit.isNotBlank(),
-                style = DuoButtonStyle.Secondary,
-            )
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Mes habitudes", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            if (rows.isNotEmpty()) {
+                Text(
+                    "${rows.count { it.doneToday }}/${rows.size}",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (rows.all { it.doneToday }) Duo.Green else MaterialTheme.colorScheme.outline,
+                )
+            }
         }
 
         if (rows.isEmpty()) {
@@ -113,8 +103,8 @@ fun HabitsScreen(viewModel: HabitsViewModel = viewModel(factory = HabitsViewMode
             )
         }
 
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(rows, key = { it.habit.id }) { row ->
+        rows.forEach { row ->
+            key(row.habit.id) {
                 DuoCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         DuoCheck(checked = row.doneToday, onToggle = { viewModel.toggle(row) })
@@ -134,6 +124,24 @@ fun HabitsScreen(viewModel: HabitsViewModel = viewModel(factory = HabitsViewMode
                     }
                 }
             }
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            DuoTextField(
+                value = newHabit,
+                onValueChange = { newHabit = it },
+                placeholder = "Nouvelle habitude",
+                modifier = Modifier.weight(1f),
+            )
+            DuoButton(
+                "Ajouter",
+                onClick = {
+                    viewModel.add(newHabit.trim())
+                    newHabit = ""
+                },
+                enabled = newHabit.isNotBlank(),
+                style = DuoButtonStyle.Secondary,
+            )
         }
     }
 }

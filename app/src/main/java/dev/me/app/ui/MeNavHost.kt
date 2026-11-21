@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
@@ -40,7 +39,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dev.me.app.ui.breathe.BreatheScreen
-import dev.me.app.ui.habits.HabitsScreen
 import dev.me.app.ui.journal.JournalScreen
 import dev.me.app.ui.projects.ProjectDetailScreen
 import dev.me.app.ui.projects.ProjectsScreen
@@ -53,7 +51,6 @@ private enum class Tab(val route: String, val label: String, val icon: ImageVect
     Tasks("tasks", "Tâches", Icons.AutoMirrored.Filled.List, Duo.Green),
     Projects("projects", "Projets", Icons.Filled.Star, Duo.Purple),
     Today("today", "Aujourd'hui", Icons.Filled.Home, Duo.Orange),
-    Habits("habits", "Habitudes", Icons.Filled.CheckCircle, Duo.Blue),
     Breathe("breathe", "Respirer", Icons.Filled.Favorite, Duo.Teal),
     Journal("journal", "Journal", Icons.Filled.Create, Duo.Red),
 }
@@ -94,7 +91,6 @@ fun MeNavHost() {
                 ProjectDetailScreen(projectId = entry.arguments!!.getLong("id"), onBack = { navController.popBackStack() })
             }
             composable(Tab.Today.route) { TodayScreen() }
-            composable(Tab.Habits.route) { HabitsScreen() }
             composable(Tab.Breathe.route) { BreatheScreen() }
             composable(Tab.Journal.route) { JournalScreen() }
         }
@@ -116,7 +112,7 @@ private fun BottomBar(currentRoute: String?, onSelect: (Tab) -> Unit) {
                 val shape = RoundedCornerShape(14.dp)
                 Box(
                     Modifier
-                        .size(width = 54.dp, height = 50.dp)
+                        .size(width = 60.dp, height = 52.dp)
                         .then(
                             if (selected) {
                                 Modifier.background(tab.color.copy(alpha = 0.12f), shape).border(2.dp, tab.color.copy(alpha = 0.6f), shape)

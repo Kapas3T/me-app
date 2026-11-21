@@ -34,6 +34,7 @@ import dev.me.app.ui.components.DuoButton
 import dev.me.app.ui.components.DuoButtonStyle
 import dev.me.app.ui.components.DuoTextField
 import dev.me.app.ui.components.DuoToggle
+import dev.me.app.ui.habits.HabitsSection
 import dev.me.app.ui.moodEmojis
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -99,6 +100,8 @@ fun TodayScreen(viewModel: TodayViewModel = viewModel(factory = TodayViewModel.F
                 }
             }
         }
+
+        HabitsSection()
 
         SavedTextField(
             label = "Mon intention du jour",
