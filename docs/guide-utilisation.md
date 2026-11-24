@@ -1,5 +1,17 @@
 # Guide d'utilisation
 
+## Se déplacer
+
+L'app a cinq onglets, dans cet ordre : **Tâches**, **Projets**, **Aujourd'hui**, **Journal**, **Réglages**.
+
+- **Glisse vers la gauche ou la droite** n'importe où sur la page pour passer à l'onglet voisin.
+- Ou **appuie sur une icône** de la barre du bas : la page glisse depuis le côté de son onglet.
+- La page d'un projet arrive par la droite ; le bouton retour (ou la flèche ←) la renvoie vers la droite.
+- Depuis un autre onglet, le bouton retour ramène d'abord à la pile, puis quitte l'app.
+
+Sur une tâche terminée, glisser agit sur la tâche (supprimer ou archiver, voir plus bas) : pour changer
+d'onglet, glisse ailleurs sur la page.
+
 ## La pile (onglet Tâches)
 
 La pile est le cœur de l'app : une liste de tâches où seule celle du **sommet** est « active ».

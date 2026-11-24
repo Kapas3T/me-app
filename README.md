@@ -16,6 +16,8 @@ Kotlin · Jetpack Compose · Room · 100 % local (aucun compte, aucun serveur).
 
 ## Fonctionnalités
 
+On passe d'un onglet à l'autre en glissant à gauche ou à droite, ou par la barre du bas.
+
 | Onglet | Contenu |
 |---|---|
 | **Tâches** | La pile : on empile, on dépile le sommet, on réordonne par appui long + glisser. Points de 1 à 10, fixés à la main ou estimés par un LLM ✨. Tâches terminées : glisser à gauche pour supprimer, à droite pour archiver dans un projet. |

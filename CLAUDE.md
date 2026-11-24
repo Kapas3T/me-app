@@ -7,6 +7,7 @@
 - Toute modif d'entité Room → incrémenter `version` dans `AppDatabase` et écrire une migration (schémas exportés dans `app/schemas`).
 - Logique pure dans `domain/` avec tests JUnit dans `app/src/test`.
 - Vérifier : `./gradlew assembleDebug testDebugUnitTest` (JDK dans `~/.local/jdk`, SDK dans `~/Android/Sdk`).
+- Navigation (`ui/MeNavHost.kt`) : destination `home` = `HorizontalPager` des 5 onglets (balayage gauche/droite, `PagerState` hissé au-dessus du NavHost) ; `project/{id}` s'ouvre par-dessus avec des transitions en glissement horizontal. Les gestes horizontaux des écrans (glisser une tâche terminée) restent prioritaires sur le pager.
 - Écran Tâches = pile (`TaskDao.observeStack`, triée par `Task.stackOrder` décroissant ; une nouvelle tâche prend max+1 donc se pose au sommet). Réordonnable par appui long + glisser (bibliothèque `sh.calvin.reorderable`, `TaskDao.reorderStack`). Points 1..10 (`domain/Points.kt`).
 - LLM : client HTTP minimal (`data/PointsEstimator.kt`, API compatible OpenAI), config dans DataStore (`data/Settings.kt`). Ne jamais committer de clé.
 - Dev sur appareil : `scripts/dev.sh` (rebuild + install + relance auto), `scripts/emulator.sh` (AVD Me_Pixel).

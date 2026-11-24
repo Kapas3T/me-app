@@ -21,7 +21,7 @@ app/src/main/java/dev/me/app/
 │   ├── Streaks.kt        Séries de jours consécutifs des habitudes
 │   └── RandomTasks.kt    Tâches aléatoires du mode développeur
 └── ui/
-    ├── MeNavHost.kt      Navigation et barre d'onglets
+    ├── MeNavHost.kt      Navigation : pager des onglets, page projet, barre d'onglets
     ├── components/       Design system (Duo.kt) et balayage (Swipe.kt)
     ├── theme/            Couleurs, typographie Nunito, MeTheme
     ├── tasks/            Pile
@@ -40,6 +40,25 @@ app/src/main/java/dev/me/app/
 - **Injection** : pas de framework. Chaque ViewModel a un `Factory` (`viewModelFactory { initializer { … } }`)
   qui récupère ses dépendances sur `MeApp`.
 - **Domaine** : les règles métier testables (séries, cumul, lecture des points) vivent dans `domain/`.
+
+### Navigation
+
+`MeNavHost` a deux destinations Navigation Compose :
+
+- `home` : un `HorizontalPager` avec les cinq onglets (enum `Tab`, même ordre que la barre du bas). On passe
+  d'un onglet à son voisin en glissant. Le `PagerState` est créé au-dessus du `NavHost`, si bien que la page
+  courante survit à l'ouverture d'un projet. Les ViewModels des onglets sont rattachés à l'entrée `home`.
+- `project/{id}` : le détail d'un projet, ouvert par-dessus. Il entre et sort en glissant horizontalement
+  (`slideIntoContainer` / `slideOutOfContainer`), avec le même ressort que le pager.
+
+Un appui sur la barre appelle `PagerState.slideTo` : une page voisine est atteinte en glissant, une page
+lointaine par un saut sur sa voisine suivi d'une seule page de glissement (les pages intermédiaires ne
+défilent pas). Pendant cette animation, la barre montre déjà l'onglet visé (`PendingTab`). Depuis le détail
+d'un projet, la barre dépile jusqu'à `home` après `requestScrollToPage`. Un `BackHandler` ramène à l'onglet
+Tâches avant de quitter l'app.
+
+Les gestes horizontaux des enfants sont prioritaires sur le pager. Glisser une tâche terminée ne change donc
+pas de page, et la courbe d'un projet ne pose pas de problème car elle est hors du pager.
 
 ## Modèle de données
 
@@ -116,6 +135,6 @@ définis à la main.
 |---|---|
 | Room (KSP) | Base locale, migrations automatiques |
 | DataStore Preferences | Réglages |
-| Navigation Compose | Onglets et page projet (`project/{id}`) |
+| Navigation Compose | Destination des onglets (`home`, pager de Foundation) et page projet (`project/{id}`) |
 | `sh.calvin.reorderable` | Glisser-déposer de la pile |
 | `material-icons-core` | Icônes de base |
