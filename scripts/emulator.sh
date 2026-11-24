@@ -13,4 +13,13 @@ if ! emulator -list-avds 2>/dev/null | grep -qx Me_Pixel; then
   echo "  avdmanager create avd -n Me_Pixel -k \"system-images;android-36;google_apis;x86_64\" -d pixel_8" >&2
   exit 1
 fi
+# Clavier du PC transmis à l'émulateur : avdmanager crée l'AVD avec hw.keyboard = no.
+config="${ANDROID_AVD_HOME:-$HOME/.android/avd}/Me_Pixel.avd/config.ini"
+if [ -f "$config" ]; then
+  if grep -q '^hw\.keyboard *=' "$config"; then
+    sed -i 's/^hw\.keyboard *=.*/hw.keyboard = yes/' "$config"
+  else
+    echo 'hw.keyboard = yes' >> "$config"
+  fi
+fi
 exec emulator -avd Me_Pixel -gpu swiftshader_indirect -no-boot-anim -no-snapshot-save "$@"

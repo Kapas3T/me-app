@@ -63,6 +63,9 @@ scripts/emulator.sh &    # fenêtre WSLg
 scripts/dev.sh
 ```
 
+Le script active le clavier du PC dans l'AVD (`hw.keyboard = yes` dans son `config.ini`, que `avdmanager`
+crée à `no`) : on tape directement dans les champs, et le clavier virtuel d'Android ne s'affiche plus.
+
 Si l'émulateur se ferme avec « X connection to :0 broken », c'est l'affichage WSLg qui a été coupé
 (fenêtre fermée, mise en veille) : relance simplement `scripts/emulator.sh`.
 
