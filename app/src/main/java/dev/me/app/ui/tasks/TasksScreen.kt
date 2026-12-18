@@ -38,6 +38,7 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -251,6 +252,18 @@ fun TasksScreen(
         )
     }
 
+    // LazyColumn suit la première carte visible par sa clé : si c'est la tâche dépilée, la liste défilerait
+    // jusqu'aux « Terminées » avec elle. On garde la position, et la carte descend seule.
+    var popped by remember { mutableStateOf<Long?>(null) }
+    SideEffect {
+        val id = popped ?: return@SideEffect
+        if (stack.any { it.id == id }) return@SideEffect
+        popped = null
+        if (listState.layoutInfo.visibleItemsInfo.firstOrNull()?.key == id) {
+            listState.requestScrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
+        }
+    }
+
     LaunchedEffect(Unit) {
         viewModel.errors.collect { snackbar.showSnackbar(it) }
     }
@@ -301,6 +314,7 @@ fun TasksScreen(
                             estimating = task.id in estimating,
                             onPop = {
                                 if (prefs.haptics) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                popped = task.id
                                 viewModel.pop(task)
                             },
                             onEdit = { editing = task },
