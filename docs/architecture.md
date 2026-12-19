@@ -14,21 +14,28 @@ app/src/main/java/dev/me/app/
 │   ├── Daos.kt           DAO Room
 │   ├── AppDatabase.kt    Base Room et migrations automatiques
 │   ├── Settings.kt       Réglages (DataStore) : AppPrefs, LlmConfig
+│   ├── JournalPhotos.kt  Fichiers des photos du journal : import réduit et redressé, décodage
 │   └── PointsEstimator.kt Client HTTP minimal pour l'estimation des points par LLM
 ├── domain/               Logique pure, sans dépendance Android, couverte par des tests JUnit
 │   ├── Points.kt         Échelle de points, prompt et lecture de la réponse du LLM
 │   ├── Progress.kt       Cumul quotidien des points (courbe des projets)
 │   ├── Streaks.kt        Séries de jours consécutifs des habitudes
+│   ├── Images.kt         Tailles et rotation EXIF des photos du journal
+│   ├── JournalTree.kt    Rangement du journal par année, mois, semaine, jour
+│   ├── JournalField.kt   Champs du journal qu'on choisit de remplir
+│   ├── Stats.kt          Périodes et chiffres des anneaux de la page Stats
 │   └── RandomTasks.kt    Tâches aléatoires du mode développeur
 └── ui/
     ├── MeNavHost.kt      Navigation : pager des onglets, page projet, barre d'onglets
-    ├── components/       Design system (Duo.kt) et balayage (Swipe.kt)
+    ├── Mood.kt           Échelle d'humeur et MoodPicker (Aujourd'hui, Journal)
+    ├── components/       Design system (Duo.kt), balayage (Swipe.kt), champ autosauvegardé (AutoSavedTextField.kt)
     ├── theme/            Couleurs, typographie Nunito, MeTheme
     ├── tasks/            Pile
     ├── projects/         Liste, détail, dialogues, courbe d'avancement
-    ├── today/            Page du jour
+    ├── today/            Page du jour (réutilise DayEditor et JournalViewModel)
     ├── habits/           Section habitudes (intégrée à Aujourd'hui)
-    ├── journal/          Historique
+    ├── journal/          Historique repliable, mode édition (textes, photos), choix des champs
+    ├── stats/            Anneaux (ActivityRings.kt) et page Stats
     └── settings/         Réglages
 ```
 
@@ -45,7 +52,7 @@ app/src/main/java/dev/me/app/
 
 `MeNavHost` a deux destinations Navigation Compose :
 
-- `home` : un `HorizontalPager` avec les cinq onglets (enum `Tab`, même ordre que la barre du bas). On passe
+- `home` : un `HorizontalPager` avec les six onglets (enum `Tab`, même ordre que la barre du bas). On passe
   d'un onglet à son voisin en glissant. Le `PagerState` est créé au-dessus du `NavHost`, si bien que la page
   courante survit à l'ouverture d'un projet. Les ViewModels des onglets sont rattachés à l'entrée `home`.
 - `project/{id}` : le détail d'un projet, ouvert par-dessus. Il entre et sort en glissant horizontalement
@@ -60,6 +67,10 @@ Tâches avant de quitter l'app.
 Les gestes horizontaux des enfants sont prioritaires sur le pager. Glisser une tâche terminée ne change donc
 pas de page, et la courbe d'un projet ne pose pas de problème car elle est hors du pager.
 
+Une page dont un champ texte a le focus reste composée hors de l'écran, clavier ouvert : `MeNavHost` lâche
+donc le focus à chaque changement de page. Le `NavHost` consomme les marges du `Scaffold`
+(`consumeWindowInsets`), si bien qu'un `imePadding()` d'écran ne compte pas la barre d'onglets en double.
+
 ## Modèle de données
 
 | Entité | Rôle | Champs notables |
@@ -67,7 +78,8 @@ pas de page, et la courbe d'un projet ne pose pas de problème car elle est hors
 | `Task` | Tâche de la pile | `points` (null pendant l'estimation), `autoPoints`, `doneAt` (null = encore dans la pile), `projectId`, `stackOrder` |
 | `Project` | Projet | `name`, `color` (ARGB) |
 | `Habit` / `HabitCheck` | Habitude et ses jours cochés | `HabitCheck(habitId, epochDay)` |
-| `DailyEntry` | Check-in du jour | `epochDay` (clé), `mood`, `intention`, `gratitude` |
+| `DailyEntry` | Check-in du jour | `epochDay` (clé), `mood`, `intention`, `note` (« comment s'est passée ma journée »), `gratitude` |
+| `JournalPhoto` | Photo d'une journée | `epochDay`, `fileName` (JPEG dans `filesDir/journal`) |
 
 ### Règles de la pile
 
@@ -82,7 +94,7 @@ pas de page, et la courbe d'un projet ne pose pas de problème car elle est hors
 
 ### Migrations
 
-La base est versionnée (version 6), avec des schémas exportés dans `app/schemas/`. Toutes les migrations
+La base est versionnée (version 7), avec des schémas exportés dans `app/schemas/`. Toutes les migrations
 sont des `AutoMigration` Room :
 
 | Version | Changement |
@@ -92,15 +104,53 @@ sont des `AutoMigration` Room :
 | 3 → 4 | `tasks.hidden` (masquage, abandonné ensuite) |
 | 4 → 5 | Suppression de `tasks.hidden` (`DropHiddenColumn`) |
 | 5 → 6 | `tasks.stackOrder` |
+| 6 → 7 | Table `journal_photos` |
 
 Toute modification d'entité doit incrémenter `version` et ajouter une migration.
+
+## Journal
+
+- **Hiérarchie** : `journalTree` (`domain/JournalTree.kt`) range les jours en années › mois › semaines ISO ›
+  jours ; une semaine à cheval sur deux mois est coupée entre eux. Chaque section a une clé ; l'écran garde
+  l'ensemble des clés ouvertes (`rememberSaveable`, donc perdu à la fermeture de l'app) et l'initialise avec
+  `sectionsAround(aujourd'hui)` : année, mois et semaine en cours. La liste est aplatie dans un `LazyColumn`
+  (`animateItem` pour ouvrir et replier).
+- **Mode édition** : un bouton bascule les journées ouvertes en éditeurs et ouvre celle d'aujourd'hui, ajoutée
+  si elle n'a pas encore d'entrée (rien n'est écrit tant qu'on ne saisit rien).
+- **Champs** : `AppPrefs.journalFields` (ensemble de `JournalField`, tous par défaut) dit quels champs
+  l'éditeur et la page Aujourd'hui proposent. La lecture montre tout ce qui est écrit.
+- **Éditeur partagé** : `ui/journal/DayEditor.kt` (champs choisis, photos) sert au mode Modifier du Journal et
+  à la page Aujourd'hui. Aujourd'hui n'a pas de ViewModel à lui : il prend le `JournalViewModel` (même instance,
+  rattachée à l'entrée `home`) et n'affiche rien tant que `entries` vaut `null` (base pas encore lue).
+- **Textes** : `AutoSavedTextField` garde le texte en local, l'enregistre 500 ms après la dernière frappe et
+  aussitôt quand le champ disparaît (Terminé, journée repliée). Il s'initialise à sa première composition :
+  ne le composer qu'une fois l'entrée chargée. Les écritures du `JournalViewModel` passent par un `Mutex` :
+  deux champs enregistrés ensemble relisent chacun l'entrée à jour au lieu de s'écraser.
+- **Photos** : choisies avec le sélecteur de photos système (`PickMultipleVisualMedia`, aucune permission).
+  `JournalPhotos` copie chacune dans `filesDir/journal`, réduite à 1600 px (`domain/Images.kt`) et redressée
+  selon son EXIF, en JPEG. Retirer une photo supprime la ligne et le fichier. Les vignettes sont décodées
+  sous-échantillonnées, sans bibliothèque d'images.
+
+## Stats
+
+- `periodRange` (`domain/Stats.kt`) donne les jours d'une semaine (ISO), d'un mois ou d'une année, décalée de
+  `offset` périodes ; `periodStats` calcule les chiffres à partir de faits simples (`TaskFact`, `HabitFact`,
+  humeurs et cases cochées en epochDay) : testable sans Android.
+- Anneaux : humeur = moyenne / 5 ; tâches et habitudes = (tâches dépilées + cases cochées) / (tâches
+  dépilées + tâches créées dans la période encore dans la pile + cases attendues) ; projets = points archivés
+  dans chaque projet / points gagnés, un arc par projet. Les dates viennent de `createdAt` / `doneAt` (jour
+  local).
+- `ActivityRings` (Canvas) dessine les anneaux, les remplit depuis zéro à chaque changement de chiffres et pose
+  l'icône de chaque anneau à son départ.
+- La période choisie est dans `AppPrefs.statsPeriod` ; le décalage reste dans le `StatsViewModel` (on revient à
+  la période en cours au lancement, et jamais au-delà).
 
 ## Réglages
 
 `SettingsRepository` (DataStore `settings`) expose deux flux :
 
 - `AppPrefs` : thème, vibrations, mode de points par défaut, texte du bouton Dépiler, mode développeur,
-  ajustement du score. Appliqués immédiatement.
+  ajustement du score, période des stats, champs du journal. Appliqués immédiatement.
 - `LlmConfig` : URL, modèle et clé API du fournisseur LLM. Enregistrés explicitement.
 
 ## Estimation des points par LLM
@@ -119,7 +169,8 @@ L'interface n'utilise pas les composants Material visibles : tout passe par `ui/
 | `DuoPressable` | Brique de base : une face posée sur une « ombre » pleine, qui s'enfonce à l'appui (pas de ripple) |
 | `DuoButton` | Bouton en relief (Primary vert, Secondary bleu, Danger rouge, Outline) |
 | `DuoCard` | Carte à bordure et socle |
-| `DuoToggle` / `DuoToggleLabel` | Choix exclusif (bleu quand sélectionné) |
+| `DuoToggle` / `DuoToggleLabel` | Choix exclusif (bleu quand sélectionné), désactivable |
+| `AutoSavedTextField` | Champ multiligne enregistré tout seul quand on arrête de taper |
 | `DuoTextField` | Champ texte arrondi |
 | `DuoCheck`, `DuoSwitch` | Case à cocher et interrupteur |
 | `PointsPill`, `SectionLabel` | Pastille de points, titre de section |

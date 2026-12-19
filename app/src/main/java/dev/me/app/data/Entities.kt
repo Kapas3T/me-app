@@ -16,6 +16,15 @@ data class DailyEntry(
     val note: String = "",
 )
 
+/** Photo d'une journée du journal ; le fichier JPEG [fileName] est dans `filesDir/journal` (voir JournalPhotos). */
+@Entity(tableName = "journal_photos", indices = [Index("epochDay")])
+data class JournalPhoto(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val epochDay: Long,
+    val fileName: String,
+    val createdAt: Long = System.currentTimeMillis(),
+)
+
 @Entity(tableName = "habits")
 data class Habit(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

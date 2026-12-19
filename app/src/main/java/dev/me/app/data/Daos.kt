@@ -25,6 +25,18 @@ interface DailyEntryDao {
 }
 
 @Dao
+interface JournalPhotoDao {
+    @Query("SELECT * FROM journal_photos ORDER BY createdAt, id")
+    fun observeAll(): Flow<List<JournalPhoto>>
+
+    @Insert
+    suspend fun insert(photo: JournalPhoto): Long
+
+    @Query("DELETE FROM journal_photos WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
+@Dao
 interface HabitDao {
     @Query("SELECT * FROM habits WHERE archived = 0 ORDER BY createdAt")
     fun observeActive(): Flow<List<Habit>>
@@ -65,6 +77,10 @@ interface TaskDao {
 
     @Query("SELECT * FROM tasks WHERE doneAt IS NOT NULL ORDER BY doneAt DESC")
     fun observeDone(): Flow<List<Task>>
+
+    /** Toutes les tâches, dans la pile ou dépilées (stats). */
+    @Query("SELECT * FROM tasks")
+    fun observeAll(): Flow<List<Task>>
 
     @Query("SELECT COALESCE(SUM(points), 0) FROM tasks WHERE doneAt IS NOT NULL")
     fun observeTotalPoints(): Flow<Int>

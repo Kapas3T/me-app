@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,15 +34,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavType
@@ -54,10 +58,13 @@ import dev.me.app.ui.journal.JournalScreen
 import dev.me.app.ui.projects.ProjectDetailScreen
 import dev.me.app.ui.projects.ProjectsScreen
 import dev.me.app.ui.settings.SettingsScreen
+import dev.me.app.ui.stats.RingsIcon
+import dev.me.app.ui.stats.StatsScreen
 import dev.me.app.ui.tasks.TasksScreen
 import dev.me.app.ui.theme.Duo
 import dev.me.app.ui.today.TodayScreen
 import kotlin.math.abs
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /** Onglets, dans l'ordre de la barre du bas et des pages qu'on fait glisser. */
@@ -66,6 +73,7 @@ private enum class Tab(val label: String, val icon: ImageVector, val color: Colo
     Projects("Projets", Icons.Filled.Star, Duo.Purple),
     Today("Aujourd'hui", Icons.Filled.Home, Duo.Orange),
     Journal("Journal", Icons.Filled.Create, Duo.Red),
+    Stats("Stats", RingsIcon, Duo.Teal),
     Settings("Réglages", Icons.Filled.Settings, Duo.Blue),
 }
 
@@ -92,6 +100,12 @@ fun MeNavHost() {
     val currentTab = when {
         onProject -> Tab.Projects
         else -> pending?.tab ?: Tab.entries[pagerState.currentPage]
+    }
+
+    // Une page dont un champ a le focus reste composée hors de l'écran, clavier ouvert : on le lâche en changeant d'onglet.
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.currentPage }.drop(1).collect { focusManager.clearFocus() }
     }
 
     fun select(tab: Tab) {
@@ -125,7 +139,8 @@ fun MeNavHost() {
         NavHost(
             navController = navController,
             startDestination = HOME,
-            modifier = Modifier.padding(padding),
+            // consumeWindowInsets : imePadding() d'un écran ne compte pas deux fois la barre d'onglets.
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
             enterTransition = { slideIntoContainer(SlideDirection.Start, pageSlide) },
             exitTransition = { slideOutOfContainer(SlideDirection.Start, pageSlide) },
             popEnterTransition = { slideIntoContainer(SlideDirection.End, pageSlide) },
@@ -144,6 +159,7 @@ fun MeNavHost() {
                         Tab.Projects -> ProjectsScreen(onOpen = { navController.navigate("project/$it") })
                         Tab.Today -> TodayScreen()
                         Tab.Journal -> JournalScreen()
+                        Tab.Stats -> StatsScreen()
                         Tab.Settings -> SettingsScreen()
                     }
                 }

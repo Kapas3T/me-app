@@ -2,7 +2,7 @@
 
 ## Se déplacer
 
-L'app a cinq onglets, dans cet ordre : **Tâches**, **Projets**, **Aujourd'hui**, **Journal**, **Réglages**.
+L'app a six onglets, dans cet ordre : **Tâches**, **Projets**, **Aujourd'hui**, **Journal**, **Stats**, **Réglages**.
 
 - **Glisse vers la gauche ou la droite** n'importe où sur la page pour passer à l'onglet voisin.
 - Ou **appuie sur une icône** de la barre du bas : la page glisse depuis le côté de son onglet.
@@ -79,13 +79,68 @@ La page du quotidien :
 - **Mes habitudes** — coche ce que tu as fait aujourd'hui. Chaque habitude affiche sa série de jours
   consécutifs 🔥 (la série d'hier tient tant que la journée n'est pas finie). Le compteur en haut (ex. 2/3)
   passe au vert quand tout est coché. Ajoute une habitude en bas de la liste.
-- **Mon intention du jour** et **Je suis reconnaissant·e pour…** — à enregistrer avec leur bouton.
+- Puis les mêmes champs que dans le Journal : **🎯 Mon intention du jour**, **📝 Comment s'est passée ma
+  journée ?**, **🙏 Je suis reconnaissant·e pour…** et **📷 Photos**. Pas de bouton : le texte s'enregistre
+  tout seul dès que tu arrêtes de taper.
+
+Les champs affichés (humeur comprise) sont ceux cochés avec le bouton ⚙️ du Journal : les deux pages restent
+toujours raccord.
 
 ## Journal
 
-L'historique de tes check-ins : humeur, intention et gratitude, jour par jour.
+L'historique de tes check-ins : humeur, intention, comment s'est passée ta journée, gratitude et photos.
 
 <img src="images/journal.png" width="260" alt="Journal">
+
+### Année, mois, semaine, jour
+
+Le journal est rangé par **année**, puis **mois**, puis **semaine** (du lundi au dimanche), puis **jour**, du
+plus récent au plus ancien. Chaque en-tête indique combien de journées il contient.
+
+- **Appuie sur un en-tête** pour l'ouvrir ; appuie de nouveau pour le replier.
+- Une journée repliée montre son humeur, sa date et un aperçu (🎯 📝 🙏 📷) ; appuie dessus pour la lire.
+  Appuie sur une photo pour la voir en grand.
+- À l'ouverture de l'app, seuls l'année, le mois et la semaine en cours sont ouverts.
+- Une semaine à cheval sur deux mois apparaît dans chacun, avec les jours de ce mois-là.
+
+### Écrire dans le journal
+
+Appuie sur **✏️ Modifier** en haut de la page : les journées ouvertes deviennent modifiables, pour écrire
+aujourd'hui ou revenir corriger un autre jour. La journée d'aujourd'hui s'ouvre et apparaît même si tu n'as
+encore rien écrit.
+
+- **Les 5 smileys** — ton humeur du jour ;
+- **🎯 Mon intention du jour** — la direction que tu te donnes ;
+- **📝 Comment s'est passée ma journée ?**
+- **🙏 Je suis reconnaissant·e pour…**
+- **📷 Photos** — **+** ouvre le sélecteur de photos du téléphone (plusieurs à la fois) ; la croix ✕ retire
+  une photo.
+
+Pas de bouton Enregistrer : tout s'enregistre au fil de la saisie. Appuie sur **✓ Terminé** pour revenir à la
+lecture. L'humeur, l'intention et la gratitude sont les mêmes que sur la page **Aujourd'hui**.
+
+### Choisir les champs à remplir
+
+Le bouton **⚙️** à côté de Modifier ouvre la liste des champs : humeur (les 5 smileys), intention du jour,
+comment s'est passée ta journée, gratitude, photos. Décoche ceux que tu ne veux pas remplir : ils ne sont plus
+proposés, ni dans le journal ni sur la page Aujourd'hui. Ce qui est déjà écrit reste visible dans le journal.
+
+## Stats
+
+Trois anneaux concentriques résument une période, de l'extérieur vers l'intérieur :
+
+| Anneau | Ce qu'il montre | Plein quand… |
+|---|---|---|
+| 🟠 **Humeur** | La moyenne des humeurs notées (sur 5), aussi au centre en smiley | ta moyenne est 😄 (5/5) |
+| 🟢 **Tâches et habitudes** | Tâches dépilées + habitudes cochées, sur ce qu'il y avait à faire | tout est fait |
+| 🟣 **Projets** | Les points gagnés qui vont à tes projets, en couleurs de projet | tous tes points vont à des projets |
+
+« À faire » compte une case par habitude et par jour (depuis sa création, jusqu'à aujourd'hui), plus les
+tâches dépilées et celles ajoutées pendant la période qui sont encore dans la pile. Sous les anneaux, la
+légende détaille chaque chiffre, et les points de chaque projet.
+
+- **Semaine / Mois / Année** choisit la période ; ce choix est gardé d'une ouverture de l'app à l'autre.
+- **‹** remonte à la période précédente, **›** revient vers la période en cours.
 
 ## Réglages
 
@@ -120,5 +175,6 @@ Une section « Mode développeur » apparaît dans les Réglages pour le désact
 
 ## Tes données
 
-Tout est stocké **uniquement sur le téléphone** : pas de compte, pas de synchronisation. Désinstaller l'app
-efface ses données.
+Tout est stocké **uniquement sur le téléphone** : pas de compte, pas de synchronisation. Les photos du journal
+sont copiées dans l'app (réduites) : supprimer l'originale de ta galerie ne les efface pas du journal.
+Désinstaller l'app efface ses données.

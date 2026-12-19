@@ -9,17 +9,18 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.AutoMigrationSpec
 
 @Database(
-    entities = [DailyEntry::class, Habit::class, HabitCheck::class, Task::class, Project::class],
-    version = 6,
+    entities = [DailyEntry::class, JournalPhoto::class, Habit::class, HabitCheck::class, Task::class, Project::class],
+    version = 7,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5, spec = AppDatabase.DropHiddenColumn::class),
-        AutoMigration(from = 5, to = 6),
+        AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7),
     ],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dailyEntryDao(): DailyEntryDao
+    abstract fun journalPhotoDao(): JournalPhotoDao
     abstract fun habitDao(): HabitDao
     abstract fun taskDao(): TaskDao
     abstract fun projectDao(): ProjectDao

@@ -148,6 +148,7 @@ fun DuoToggle(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -160,6 +161,7 @@ fun DuoToggle(
         shadow = if (selected) selectedBorder else colors.outlineVariant,
         border = if (selected) selectedBorder else colors.outlineVariant,
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier,
         depth = 3.dp,
         shape = RoundedCornerShape(12.dp),

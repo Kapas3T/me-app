@@ -6,7 +6,10 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import dev.me.app.domain.JournalField
+import dev.me.app.domain.StatsPeriod
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -35,6 +38,10 @@ data class AppPrefs(
     val devMode: Boolean = false,
     /** Ajustement manuel du score (mode développeur), ajouté à la somme des points dépilés. */
     val scoreAdjustment: Int = 0,
+    /** Période affichée par les stats, gardée d'une ouverture de l'app à l'autre. */
+    val statsPeriod: StatsPeriod = StatsPeriod.Week,
+    /** Champs du journal proposés à la saisie ; ce qui est déjà écrit reste affiché. */
+    val journalFields: Set<JournalField> = JournalField.entries.toSet(),
 )
 
 private val Context.dataStore by preferencesDataStore("settings")
@@ -49,6 +56,8 @@ class SettingsRepository(private val context: Context) {
     private val popLabelKey = stringPreferencesKey("pop_label")
     private val devModeKey = booleanPreferencesKey("dev_mode")
     private val scoreAdjustmentKey = intPreferencesKey("score_adjustment")
+    private val statsPeriodKey = stringPreferencesKey("stats_period")
+    private val journalFieldsKey = stringSetPreferencesKey("journal_fields")
 
     val llm: Flow<LlmConfig> = context.dataStore.data.map { prefs ->
         val defaults = LlmConfig()
@@ -68,6 +77,9 @@ class SettingsRepository(private val context: Context) {
             popLabel = prefs[popLabelKey] ?: defaults.popLabel,
             devMode = prefs[devModeKey] ?: defaults.devMode,
             scoreAdjustment = prefs[scoreAdjustmentKey] ?: defaults.scoreAdjustment,
+            statsPeriod = prefs[statsPeriodKey]?.let { name -> StatsPeriod.entries.find { it.name == name } } ?: defaults.statsPeriod,
+            journalFields = prefs[journalFieldsKey]?.mapNotNull { name -> JournalField.entries.find { it.name == name } }?.toSet()
+                ?: defaults.journalFields,
         )
     }
 
@@ -92,6 +104,15 @@ class SettingsRepository(private val context: Context) {
     suspend fun setDevMode(enabled: Boolean) = set(devModeKey, enabled)
 
     suspend fun setScoreAdjustment(adjustment: Int) = set(scoreAdjustmentKey, adjustment)
+
+    suspend fun setStatsPeriod(period: StatsPeriod) = set(statsPeriodKey, period.name)
+
+    suspend fun setJournalField(field: JournalField, enabled: Boolean) {
+        context.dataStore.edit { prefs ->
+            val current = prefs[journalFieldsKey] ?: JournalField.entries.map { it.name }.toSet()
+            prefs[journalFieldsKey] = if (enabled) current + field.name else current - field.name
+        }
+    }
 
     private suspend fun <T> set(key: Preferences.Key<T>, value: T) {
         context.dataStore.edit { it[key] = value }
