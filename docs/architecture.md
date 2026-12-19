@@ -92,6 +92,15 @@ donc le focus à chaque changement de page. Le `NavHost` consomme les marges du 
 - Archiver = renseigner `projectId` ; la clé étrangère est en `SET NULL`, donc supprimer un projet
   renvoie ses tâches dans « Terminées ».
 
+### Position des listes (`LazyColumn`)
+
+Un `LazyColumn` garde sa position en suivant la **clé du premier élément visible** : si cet élément change de
+place dans la liste (même clé ailleurs), la liste défile pour le suivre. C'est ce qui faisait défiler la pile
+quand la tâche du sommet, dépilée, descendait dans « Terminées », et apparaître hors de l'écran la journée
+d'aujourd'hui ajoutée par le mode Modifier du Journal. Contre-mesure : figer la position avec
+`listState.requestScrollToItem(index, offset)` juste avant que les données changent (pile : dans un
+`SideEffect` quand la tâche dépilée a quitté la pile ; Journal : au clic sur Modifier si la liste est en haut).
+
 ### Migrations
 
 La base est versionnée (version 7), avec des schémas exportés dans `app/schemas/`. Toutes les migrations
@@ -189,3 +198,17 @@ définis à la main.
 | Navigation Compose | Destination des onglets (`home`, pager de Foundation) et page projet (`project/{id}`) |
 | `sh.calvin.reorderable` | Glisser-déposer de la pile |
 | `material-icons-core` | Icônes de base |
+
+## Limites connues
+
+- Dépiler, supprimer une tâche et supprimer une habitude se font **sans annulation**. Supprimer une habitude
+  efface tout son historique (`HabitCheck` en `CASCADE`) ; `Habit.archived` existe mais l'interface ne s'en sert
+  pas.
+- `android:allowBackup="true"` sans règles d'exclusion : la sauvegarde Android emporte le DataStore (clé API
+  comprise), la base et les photos du journal.
+- La pile (`observeStack`) et « Terminées » (`observeDone`) sont deux flux : si « Terminées » se mettait à jour
+  avant la pile, la même clé apparaîtrait deux fois dans le `LazyColumn` (plantage « Key was already used »).
+  Jamais observé.
+- Pas de tests de migration Room : seuls les calculs de `domain/` sont testés.
+- La page Aujourd'hui lit la date à la composition : restée ouverte après minuit, elle montre encore la veille.
+- `ui/tasks/TasksScreen.kt` (~700 lignes) est à découper avant d'y ajouter des fonctionnalités.

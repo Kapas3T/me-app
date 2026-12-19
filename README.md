@@ -22,7 +22,7 @@ On passe d'un onglet à l'autre en glissant à gauche ou à droite, ou par la ba
 |---|---|
 | **Tâches** | La pile : on empile, on dépile le sommet, on réordonne par appui long + glisser. Points de 1 à 10, fixés à la main ou estimés par un LLM ✨. Tâches terminées : glisser à gauche pour supprimer, à droite pour archiver dans un projet. |
 | **Projets** | Projets colorés, courbe cumulée des points validés, tâches archivées. |
-| **Aujourd'hui** | Humeur du jour, habitudes à cocher avec séries 🔥, intention, gratitude. |
+| **Aujourd'hui** | Humeur du jour, habitudes à cocher avec séries 🔥, puis les champs choisis du journal (intention, récit de la journée, gratitude, photos), enregistrés automatiquement. |
 | **Journal** | Historique rangé par année, mois, semaine et jour (sections repliables) ; mode édition pour l'humeur, l'intention, le récit de la journée, la gratitude et des photos ; choix des champs à remplir. |
 | **Stats** | Anneaux concentriques (humeur, tâches et habitudes, projets) par semaine, mois ou année, avec navigation entre les périodes. |
 | **Réglages** | Thème clair/sombre, préférences de la pile, configuration de l'IA, mode développeur caché. |

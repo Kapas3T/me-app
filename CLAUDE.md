@@ -22,3 +22,6 @@
 - Réglages (`ui/settings`, dernier onglet de la barre du bas) : thème, points par défaut, vibrations, texte du bouton Dépiler (`AppPrefs`), IA (`LlmConfig`) avec bouton Tester. Tout est dans le DataStore `settings` (`data/Settings.kt`).
 - Mode développeur (7 appuis sur la version dans Réglages, `AppPrefs.devMode`) : score modifiable via `AppPrefs.scoreAdjustment` (écart ajouté à la somme réelle), points des tâches sans plafond en saisie manuelle, bouton 🎲 dans l'en-tête de la pile qui empile des tâches aléatoires (`domain/RandomTasks.kt`, sans appel au LLM).
 - Documentation utilisateur et technique dans `docs/` (guide-utilisation, architecture, developpement) : la mettre à jour avec chaque fonctionnalité.
+- Émulateur : `adb shell sync` avant tout arrêt, éteindre avec `adb shell reboot -p` ; jamais `adb emu kill` juste après une installation (l'app disparaît). L'émulateur contient de vraies données : pour tester, sauvegarder puis restaurer (procédure dans `docs/developpement.md`).
+- `LazyColumn` suit la clé du premier élément visible : si une modif de données déplace cet élément, figer la position avec `requestScrollToItem` juste avant (pile, mode Modifier du Journal ; voir `docs/architecture.md`).
+- `handoff.md` = notes de passation locales, non versionnées (`.gitignore`).

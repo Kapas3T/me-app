@@ -177,4 +177,5 @@ Une section « Mode développeur » apparaît dans les Réglages pour le désact
 
 Tout est stocké **uniquement sur le téléphone** : pas de compte, pas de synchronisation. Les photos du journal
 sont copiées dans l'app (réduites) : supprimer l'originale de ta galerie ne les efface pas du journal.
-Désinstaller l'app efface ses données.
+Désinstaller l'app efface ses données du téléphone. Si la sauvegarde Android est activée sur ton téléphone,
+elle peut copier les données de l'app (réglages et clé API compris) et les restaurer à la réinstallation.

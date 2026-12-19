@@ -64,10 +64,66 @@ scripts/dev.sh
 ```
 
 Le script active le clavier du PC dans l'AVD (`hw.keyboard = yes` dans son `config.ini`, que `avdmanager`
-crée à `no`) : on tape directement dans les champs, et le clavier virtuel d'Android ne s'affiche plus.
+crée à `no`) : on tape directement dans les champs. Le clavier virtuel d'Android peut encore s'afficher ;
+la touche Retour le ferme.
 
 Si l'émulateur se ferme avec « X connection to :0 broken », c'est l'affichage WSLg qui a été coupé
-(fenêtre fermée, mise en veille) : relance simplement `scripts/emulator.sh`.
+(fenêtre fermée, mise en veille) : relance simplement `scripts/emulator.sh`. Juste après le démarrage,
+« System UI isn't responding » peut apparaître : appuie sur *Wait*, ce n'est pas l'app.
+
+#### Arrêter l'émulateur sans perdre l'app
+
+L'AVD démarre toujours à froid (pas de snapshot). Ce que le système invité n'a pas encore écrit sur disque est
+perdu s'il est tué brutalement : un `adb emu kill` une minute après `adb install -r` a déjà fait disparaître
+l'app (paquet enregistré mais dossier `/data/app/…` absent, `pm path dev.me.app` vide). Les données avaient
+survécu et `adb install -r` a tout rétabli.
+
+```bash
+adb shell sync          # toujours avant un arrêt
+adb shell reboot -p     # éteindre proprement (adb reboot pour redémarrer)
+```
+
+Ne jamais utiliser `adb emu kill` juste après une installation.
+
+### Piloter l'app depuis le terminal
+
+```bash
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -W -n dev.me.app/.MainActivity
+adb shell am force-stop dev.me.app
+adb exec-out screencap -p > capture.png
+adb shell uiautomator dump /sdcard/ui.xml && adb shell cat /sdcard/ui.xml   # trouver un bouton et ses bornes
+adb shell input tap 454 2247
+adb shell input text "mot%sun"                                               # %s = espace
+```
+
+- Écran du Pixel 7 : 1080 × 2400. Centres des onglets de la barre du bas (y ≈ 2247) : Tâches 111, Projets 283,
+  Aujourd'hui 454, Journal 626, Stats 797, Réglages 969.
+- `input text` passe par Gboard, qui corrige les mots (« Belle journee » devient « Bullet journey ») : préférer
+  des mots simples.
+
+### Tester sans toucher à ses propres données
+
+Si l'émulateur sert aussi au quotidien, sauvegarder ses données avant de les remplacer par des données de
+test, puis les restaurer :
+
+```bash
+# 1. Sauvegarde (dans le dossier de l'app)
+adb shell am force-stop dev.me.app
+adb shell "run-as dev.me.app sh -c 'mkdir backup-test && cp -a databases files backup-test/'"
+
+# 2. Base vide : lancer l'app une fois (Room recrée la base), l'arrêter, puis injecter les données de test
+adb shell "run-as dev.me.app sh -c 'rm -f databases/* files/datastore/*'"
+
+# 3. Restauration
+adb shell am force-stop dev.me.app
+adb shell "run-as dev.me.app sh -c 'rm -f databases/* files/datastore/* files/journal/* \
+  && cp -a backup-test/databases/. databases/ && cp -a backup-test/files/. files/ && rm -rf backup-test'"
+adb shell sync
+```
+
+Une copie de secours sur le PC est possible (`adb exec-out run-as dev.me.app tar -C backup-test -cf - . >
+backup.tar`) : elle contient le journal et la clé API, à supprimer une fois la restauration vérifiée.
 
 ### Sur un téléphone (Wi-Fi)
 
@@ -93,6 +149,10 @@ Pour du vrai *hot reload* (Live Edit) et les `@Preview`, il faut Android Studio.
 - **Logique métier** dans `domain/`, avec un test JUnit dans `app/src/test`.
 - **ViewModels** : un `Factory` par écran, dépendances prises sur `MeApp`.
 - **Textes** en français.
+- **Documentation** : mettre à jour `docs/`, `README.md` et `CLAUDE.md` avec chaque fonctionnalité.
+- **Commits** : message en français à l'indicatif, du type « Ajoute … », « Corrige … », « Garde … », corps
+  facultatif. Lancer `./gradlew assembleDebug testDebugUnitTest` avant.
+- **Fichiers locaux** : `handoff.md` (notes de passation entre sessions) n'est pas versionné (`.gitignore`).
 
 ## Modifier la base de données
 
@@ -116,3 +176,9 @@ L'app de debug est lisible avec `run-as` :
 ```bash
 adb shell "run-as dev.me.app sqlite3 databases/me.db 'SELECT id, title, points, doneAt, stackOrder FROM tasks;'"
 ```
+
+- Arrêter l'app (`am force-stop`) avant d'écrire dans la base : Room ne voit pas les écritures extérieures.
+- Les jours sont des `epochDay` (`LocalDate.toEpochDay()`) ; les instants (`createdAt`, `doneAt`) sont en
+  millisecondes, convertis en jour local. Pour placer un instant à midi d'un jour donné :
+  `(epochDay × 86400 + 43200) × 1000`. Repère : le 18 décembre 2026 = epochDay 20805.
+- Ne pas afficher le contenu du DataStore (`files/datastore/settings.preferences_pb`) : il contient la clé API.

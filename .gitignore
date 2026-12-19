@@ -10,3 +10,6 @@ captures/
 *.aab
 *.jks
 *.keystore
+
+# Notes de passation locales (non versionnées)
+handoff.md
