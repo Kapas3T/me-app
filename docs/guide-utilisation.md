@@ -127,6 +127,8 @@ proposés, ni dans le journal ni sur la page Aujourd'hui. Ce qui est déjà écr
 
 ## Stats
 
+<img src="images/stats.png" width="260" alt="Page Stats : trois anneaux pour la semaine">
+
 Trois anneaux concentriques résument une période, de l'extérieur vers l'intérieur :
 
 | Anneau | Ce qu'il montre | Plein quand… |

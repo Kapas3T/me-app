@@ -125,6 +125,21 @@ adb shell sync
 Une copie de secours sur le PC est possible (`adb exec-out run-as dev.me.app tar -C backup-test -cf - . >
 backup.tar`) : elle contient le journal et la clé API, à supprimer une fois la restauration vérifiée.
 
+### Captures de la documentation
+
+Les images de `docs/images/` (1080 × 2400) sont prises sur l'émulateur avec des données fictives, injectées
+selon la procédure ci-dessus. Barre d'état propre (9:30, batterie pleine, Wi-Fi) avec le mode démo :
+
+```bash
+adb shell am broadcast -a com.android.systemui.demo -e command enter
+adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0930
+adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
+adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e fully true -e mobile hide
+adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
+adb shell cmd uimode night yes     # thème sombre (réglage Thème = Système) ; « no » pour revenir
+adb shell am broadcast -a com.android.systemui.demo -e command exit
+```
+
 ### Sur un téléphone (Wi-Fi)
 
 1. Active les Options développeur (7 appuis sur « Numéro de build »).
