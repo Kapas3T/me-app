@@ -69,13 +69,17 @@ import dev.me.app.data.JournalPhotoDao
 import dev.me.app.data.JournalPhotos
 import dev.me.app.data.SettingsRepository
 import dev.me.app.data.decodePhoto
+import dev.me.app.data.isComplete
 import dev.me.app.domain.JournalField
 import dev.me.app.domain.JournalMonth
 import dev.me.app.domain.JournalWeek
 import dev.me.app.domain.PHOTO_MAX_SIDE
+import dev.me.app.domain.REQUIRED_JOURNAL_FIELDS
+import dev.me.app.domain.completionStamp
 import dev.me.app.domain.dayKey
 import dev.me.app.domain.journalTree
 import dev.me.app.domain.sectionsAround
+import dev.me.app.reminders.JournalReminders
 import dev.me.app.ui.components.DuoButton
 import dev.me.app.ui.components.DuoCard
 import dev.me.app.ui.components.DuoSwitch
@@ -105,6 +109,7 @@ class JournalViewModel(
     private val photoDao: JournalPhotoDao,
     private val photos: JournalPhotos,
     private val settings: SettingsRepository,
+    private val reminders: JournalReminders,
 ) : ViewModel() {
     /** null tant que la base n'a pas répondu : les champs autosauvegardés ne doivent pas naître vides. */
     val entries: StateFlow<List<DailyEntry>?> = dao.observeAll()
@@ -126,7 +131,14 @@ class JournalViewModel(
     private val writes = Mutex()
 
     fun save(epochDay: Long, transform: (DailyEntry) -> DailyEntry) = viewModelScope.launch {
-        writes.withLock { dao.upsert(transform(dao.get(epochDay) ?: DailyEntry(epochDay = epochDay))) }
+        writes.withLock {
+            val before = dao.get(epochDay) ?: DailyEntry(epochDay = epochDay)
+            val after = transform(before)
+            // Le jour où la journée devient complète pour la première fois décide si elle compte pour la série 🔥.
+            val completedOn = completionStamp(before.completedOn, after.isComplete, LocalDate.now().toEpochDay())
+            dao.upsert(after.copy(completedOn = completedOn))
+        }
+        reminders.journalChanged()
     }
 
     fun addPhotos(epochDay: Long, uris: List<Uri>) = viewModelScope.launch {
@@ -153,7 +165,7 @@ class JournalViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as MeApp
-                JournalViewModel(app.database.dailyEntryDao(), app.database.journalPhotoDao(), app.journalPhotos, app.settings)
+                JournalViewModel(app.database.dailyEntryDao(), app.database.journalPhotoDao(), app.journalPhotos, app.settings, app.reminders)
             }
         }
     }
@@ -359,9 +371,6 @@ private fun DayCard(
             if (open) {
                 if (editing) {
                     DayEditor(entry, photos, fields, photoFile, onSave, onAddPhotos, onDeletePhoto)
-                    if (fields.isEmpty()) {
-                        Text("Aucun champ à remplir : choisis-les avec ⚙️ en haut de la page.", color = MaterialTheme.colorScheme.outline)
-                    }
                 } else {
                     DayContent(entry, photos, photoFile, onOpenPhoto)
                 }
@@ -441,7 +450,12 @@ private fun FieldsDialog(fields: Set<JournalField>, onToggle: (JournalField, Boo
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                JournalField.entries.forEach { field ->
+                Text(
+                    "L'humeur et « Comment s'est passée ma journée » sont toujours demandées : ce sont elles qui comptent pour ta série 🔥.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                (JournalField.entries - REQUIRED_JOURNAL_FIELDS).forEach { field ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(field.label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(end = 12.dp))
                         DuoSwitch(checked = field in fields, onCheckedChange = { onToggle(field, it) })

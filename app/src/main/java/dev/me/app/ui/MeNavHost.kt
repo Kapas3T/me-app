@@ -87,8 +87,9 @@ private class PendingTab(val tab: Tab)
 /** Même ressort que le glissement du pager, pour que la page projet arrive comme un onglet voisin. */
 private val pageSlide = spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold)
 
+/** [openTodayRequests] augmente à chaque appui sur un rappel du journal : on affiche alors Aujourd'hui. */
 @Composable
-fun MeNavHost() {
+fun MeNavHost(openTodayRequests: Int = 0) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val onProject = backStack?.destination?.route == PROJECT
@@ -106,6 +107,14 @@ fun MeNavHost() {
     val focusManager = LocalFocusManager.current
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage }.drop(1).collect { focusManager.clearFocus() }
+    }
+
+    // Appui sur un rappel du journal : Aujourd'hui, même depuis le détail d'un projet.
+    LaunchedEffect(openTodayRequests) {
+        if (openTodayRequests == 0) return@LaunchedEffect
+        if (navController.currentBackStackEntry?.destination?.route == PROJECT) navController.popBackStack(HOME, inclusive = false)
+        pending = null
+        pagerState.requestScrollToPage(Tab.Today.ordinal)
     }
 
     fun select(tab: Tab) {

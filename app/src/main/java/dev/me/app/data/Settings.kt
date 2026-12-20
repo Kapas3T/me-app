@@ -8,7 +8,10 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import dev.me.app.domain.DEFAULT_EVENING_REMINDER
+import dev.me.app.domain.DEFAULT_MORNING_REMINDER
 import dev.me.app.domain.JournalField
+import dev.me.app.domain.REQUIRED_JOURNAL_FIELDS
 import dev.me.app.domain.StatsPeriod
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -40,8 +43,14 @@ data class AppPrefs(
     val scoreAdjustment: Int = 0,
     /** Période affichée par les stats, gardée d'une ouverture de l'app à l'autre. */
     val statsPeriod: StatsPeriod = StatsPeriod.Week,
-    /** Champs du journal proposés à la saisie ; ce qui est déjà écrit reste affiché. */
+    /** Champs du journal proposés à la saisie ; ce qui est déjà écrit reste affiché. Humeur et note y sont toujours. */
     val journalFields: Set<JournalField> = JournalField.entries.toSet(),
+    /** Rappels du journal (notifications), désactivés tant qu'on ne les active pas dans les réglages. */
+    val remindersEnabled: Boolean = false,
+    /** Heure du premier rappel du soir, en minutes depuis minuit ; les suivants s'ajoutent jusqu'à 23:45. */
+    val eveningReminder: Int = DEFAULT_EVENING_REMINDER,
+    /** Heure du rappel du matin (journée d'hier oubliée), en minutes depuis minuit. */
+    val morningReminder: Int = DEFAULT_MORNING_REMINDER,
 )
 
 private val Context.dataStore by preferencesDataStore("settings")
@@ -58,6 +67,9 @@ class SettingsRepository(private val context: Context) {
     private val scoreAdjustmentKey = intPreferencesKey("score_adjustment")
     private val statsPeriodKey = stringPreferencesKey("stats_period")
     private val journalFieldsKey = stringSetPreferencesKey("journal_fields")
+    private val remindersEnabledKey = booleanPreferencesKey("reminders_enabled")
+    private val eveningReminderKey = intPreferencesKey("reminder_evening")
+    private val morningReminderKey = intPreferencesKey("reminder_morning")
 
     val llm: Flow<LlmConfig> = context.dataStore.data.map { prefs ->
         val defaults = LlmConfig()
@@ -78,8 +90,13 @@ class SettingsRepository(private val context: Context) {
             devMode = prefs[devModeKey] ?: defaults.devMode,
             scoreAdjustment = prefs[scoreAdjustmentKey] ?: defaults.scoreAdjustment,
             statsPeriod = prefs[statsPeriodKey]?.let { name -> StatsPeriod.entries.find { it.name == name } } ?: defaults.statsPeriod,
-            journalFields = prefs[journalFieldsKey]?.mapNotNull { name -> JournalField.entries.find { it.name == name } }?.toSet()
-                ?: defaults.journalFields,
+            journalFields = (
+                prefs[journalFieldsKey]?.mapNotNull { name -> JournalField.entries.find { it.name == name } }?.toSet()
+                    ?: defaults.journalFields
+                ) + REQUIRED_JOURNAL_FIELDS,
+            remindersEnabled = prefs[remindersEnabledKey] ?: defaults.remindersEnabled,
+            eveningReminder = prefs[eveningReminderKey] ?: defaults.eveningReminder,
+            morningReminder = prefs[morningReminderKey] ?: defaults.morningReminder,
         )
     }
 
@@ -113,6 +130,12 @@ class SettingsRepository(private val context: Context) {
             prefs[journalFieldsKey] = if (enabled) current + field.name else current - field.name
         }
     }
+
+    suspend fun setRemindersEnabled(enabled: Boolean) = set(remindersEnabledKey, enabled)
+
+    suspend fun setEveningReminder(minuteOfDay: Int) = set(eveningReminderKey, minuteOfDay)
+
+    suspend fun setMorningReminder(minuteOfDay: Int) = set(morningReminderKey, minuteOfDay)
 
     private suspend fun <T> set(key: Preferences.Key<T>, value: T) {
         context.dataStore.edit { it[key] = value }

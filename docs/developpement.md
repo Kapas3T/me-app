@@ -125,6 +125,27 @@ adb shell sync
 Une copie de secours sur le PC est possible (`adb exec-out run-as dev.me.app tar -C backup-test -cf - . >
 backup.tar`) : elle contient le journal et la clé API, à supprimer une fois la restauration vérifiée.
 
+### Tester les rappels du journal
+
+Activer les rappels dans Réglages (avec le mode développeur, **Tester** envoie un rappel tout de suite, ton
+suivant à chaque appui). Pour voir les vraies alarmes se déclencher, avancer l'horloge de l'émulateur juste
+avant un rappel (le changement d'heure replanifie l'alarme) :
+
+```bash
+adb root && adb shell settings put global auto_time 0
+adb shell date 122019592026.50                      # MMDDhhmmYYYY.ss : 20 déc. 2026, 19:59:50
+adb shell dumpsys alarm | grep -A1 'walarm\*:dev.me.app' # prochaine alarme (origWhen)
+adb shell dumpsys notification --noredact | grep -E 'android.title=|reminder_kind'
+adb shell settings put global auto_time 1           # à la fin : heure automatique
+```
+
+- Un `am force-stop` efface les alarmes et bloque les événements système (changement d'heure, redémarrage)
+  jusqu'au prochain lancement de l'app : la relancer avant de tester.
+- Après un redémarrage, `BOOT_COMPLETED` peut arriver une minute après la fin du démarrage.
+- L'autorisation des notifications accordée pendant un test se retire avec
+  `adb shell pm revoke dev.me.app android.permission.POST_NOTIFICATIONS` puis
+  `adb shell pm clear-permission-flags dev.me.app android.permission.POST_NOTIFICATIONS user-set user-fixed`.
+
 ### Captures de la documentation
 
 Les images de `docs/images/` (1080 × 2400) sont prises sur l'émulateur avec des données fictives, injectées

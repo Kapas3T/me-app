@@ -20,6 +20,9 @@ interface DailyEntryDao {
     @Query("SELECT * FROM daily_entries WHERE epochDay = :epochDay")
     suspend fun get(epochDay: Long): DailyEntry?
 
+    @Query("SELECT * FROM daily_entries")
+    suspend fun getAll(): List<DailyEntry>
+
     @Upsert
     suspend fun upsert(entry: DailyEntry)
 }

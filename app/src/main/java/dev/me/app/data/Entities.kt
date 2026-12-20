@@ -5,6 +5,8 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import dev.me.app.domain.countsForStreak
+import dev.me.app.domain.isJournalComplete
 
 /** Un point quotidien : humeur, intention du jour, gratitude et note libre. Une entrée par jour. */
 @Entity(tableName = "daily_entries")
@@ -14,7 +16,16 @@ data class DailyEntry(
     val intention: String = "",
     val gratitude: String = "",
     val note: String = "",
+    /** Jour (epochDay) où la journée est devenue complète pour la première fois ; voir `completionStamp`. */
+    val completedOn: Long? = null,
 )
+
+/** Humeur choisie et « comment s'est passée ma journée » écrit. */
+val DailyEntry.isComplete: Boolean get() = isJournalComplete(mood, note)
+
+/** Jours qui comptent pour la série 🔥 du journal : complets, et complétés au plus tard le lendemain. */
+fun List<DailyEntry>.countedDays(): Set<Long> =
+    filter { countsForStreak(it.epochDay, it.isComplete, it.completedOn) }.mapTo(HashSet()) { it.epochDay }
 
 /** Photo d'une journée du journal ; le fichier JPEG [fileName] est dans `filesDir/journal` (voir JournalPhotos). */
 @Entity(tableName = "journal_photos", indices = [Index("epochDay")])

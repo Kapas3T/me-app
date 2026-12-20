@@ -43,6 +43,7 @@ import dev.me.app.data.POP_LABEL_MAX_LENGTH
 import dev.me.app.data.PointsEstimator
 import dev.me.app.data.SettingsRepository
 import dev.me.app.data.ThemeMode
+import dev.me.app.reminders.JournalReminders
 import dev.me.app.ui.components.DuoButton
 import dev.me.app.ui.components.DuoButtonStyle
 import dev.me.app.ui.components.DuoCard
@@ -71,6 +72,7 @@ private const val DEV_MODE_TAPS = 7
 class SettingsViewModel(
     private val repository: SettingsRepository,
     private val estimator: PointsEstimator,
+    private val reminders: JournalReminders,
 ) : ViewModel() {
     val llm: StateFlow<LlmConfig?> = repository.llm
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -97,11 +99,34 @@ class SettingsViewModel(
     fun setDevMode(enabled: Boolean) = viewModelScope.launch { repository.setDevMode(enabled) }
     fun resetScoreAdjustment() = viewModelScope.launch { repository.setScoreAdjustment(0) }
 
+    // Rappels : chaque changement replanifie aussitôt la prochaine alarme.
+    fun setRemindersEnabled(enabled: Boolean) = viewModelScope.launch {
+        repository.setRemindersEnabled(enabled)
+        reminders.reschedule()
+    }
+
+    fun setEveningReminder(minuteOfDay: Int) = viewModelScope.launch {
+        repository.setEveningReminder(minuteOfDay)
+        reminders.reschedule()
+    }
+
+    fun setMorningReminder(minuteOfDay: Int) = viewModelScope.launch {
+        repository.setMorningReminder(minuteOfDay)
+        reminders.reschedule()
+    }
+
+    fun canNotify(): Boolean = reminders.canNotify()
+
+    /** Nombre d'appuis sur Tester : chacun envoie le rappel suivant (tons du soir, puis matin). */
+    private var testStep = 0
+
+    fun testReminder(onSent: (String) -> Unit) = viewModelScope.launch { onSent(reminders.sendTest(testStep++)) }
+
     companion object {
         val Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as MeApp
-                SettingsViewModel(app.settings, app.pointsEstimator)
+                SettingsViewModel(app.settings, app.pointsEstimator, app.reminders)
             }
         }
     }
@@ -133,6 +158,9 @@ fun SettingsScreen(viewModel: SettingsViewModel = viewModel(factory = SettingsVi
                 }
             }
         }
+
+        SectionLabel("Rappels du journal", Modifier.padding(top = 12.dp))
+        RemindersSection(prefs, viewModel)
 
         SectionLabel("Tâches", Modifier.padding(top = 12.dp))
         SettingsCard {
@@ -249,7 +277,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = viewModel(factory = SettingsVi
 }
 
 @Composable
-private fun SettingsCard(content: @Composable () -> Unit) {
+internal fun SettingsCard(content: @Composable () -> Unit) {
     DuoCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
     }

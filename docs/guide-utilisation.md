@@ -75,6 +75,10 @@ Une tâche archivée prend la couleur de son projet, puis quitte la liste pour r
 
 La page du quotidien :
 
+- **🔥 à côté de la date** — ta série de journées de journal remplies d'affilée (voir
+  [Rappels et série 🔥](#rappels-et-série-)). Pâle tant qu'aujourd'hui n'est pas rempli, orange une fois fait.
+- **⏳ Hier — rattrape ta série** — n'apparaît que si hier est vide alors qu'avant-hier était rempli : remplis
+  l'humeur et la journée d'hier avant minuit pour sauver ta série. La carte devient alors « ✅ Série sauvée ! ».
 - **Comment te sens-tu ?** — ton humeur du jour, de 😞 à 😄.
 - **Mes habitudes** — coche ce que tu as fait aujourd'hui. Chaque habitude affiche sa série de jours
   consécutifs 🔥 (la série d'hier tient tant que la journée n'est pas finie). Le compteur en haut (ex. 2/3)
@@ -83,8 +87,8 @@ La page du quotidien :
   journée ?**, **🙏 Je suis reconnaissant·e pour…** et **📷 Photos**. Pas de bouton : le texte s'enregistre
   tout seul dès que tu arrêtes de taper.
 
-Les champs affichés (humeur comprise) sont ceux cochés avec le bouton ⚙️ du Journal : les deux pages restent
-toujours raccord.
+Les champs affichés sont ceux cochés avec le bouton ⚙️ du Journal (l'humeur et « comment s'est passée ma
+journée » sont toujours là) : les deux pages restent toujours raccord.
 
 ## Journal
 
@@ -121,9 +125,33 @@ lecture. L'humeur, l'intention et la gratitude sont les mêmes que sur la page *
 
 ### Choisir les champs à remplir
 
-Le bouton **⚙️** à côté de Modifier ouvre la liste des champs : humeur (les 5 smileys), intention du jour,
-comment s'est passée ta journée, gratitude, photos. Décoche ceux que tu ne veux pas remplir : ils ne sont plus
-proposés, ni dans le journal ni sur la page Aujourd'hui. Ce qui est déjà écrit reste visible dans le journal.
+Le bouton **⚙️** à côté de Modifier ouvre la liste des champs facultatifs : intention du jour, gratitude,
+photos. Décoche ceux que tu ne veux pas remplir : ils ne sont plus proposés, ni dans le journal ni sur la page
+Aujourd'hui. Ce qui est déjà écrit reste visible dans le journal. L'humeur et « comment s'est passée ma
+journée » sont toujours demandées : ce sont elles qui font une journée complète pour la série 🔥.
+
+## Rappels et série 🔥
+
+Une journée est **complète** quand l'humeur est choisie et « 📝 Comment s'est passée ma journée ? » écrit
+(l'intention, la gratitude et les photos sont en plus). Chaque journée complète d'affilée allonge ta **série
+🔥**, affichée sur la page Aujourd'hui.
+
+- Une journée compte si tu la remplis **le jour même ou le lendemain, avant minuit**. Oublié hier ? Rattrape-le
+  aujourd'hui (carte « Hier » de la page Aujourd'hui, ou le Journal) et ta série est sauvée. Remplie plus tard,
+  la journée reste dans le journal mais ne compte plus pour la série.
+- Tant qu'aujourd'hui n'est pas rempli, la série d'hier tient encore.
+
+Les **rappels** sont des notifications, désactivées au départ. Active-les dans **Réglages → Rappels du
+journal** (Android demande alors l'autorisation d'envoyer des notifications) :
+
+- **Le soir, à partir de** (20:00 par défaut) : tant que ta journée n'est pas complète, un premier rappel à
+  cette heure, puis d'autres de plus en plus rapprochés jusqu'à minuit, chacun à mi-chemin entre le précédent
+  et minuit (ex. 20:00, 22:00, 23:00, 23:30, 23:45). Le ton monte à chaque fois, du gentil au dramatique.
+  Chaque rappel remplace le précédent.
+- **Le matin, si hier est oublié** (09:00 par défaut) : un rappel si hier est vide et que ta série est en jeu.
+  Il reste affiché jusqu'au premier rappel du soir, qui le remplace.
+- Il n'y a pas de bouton « Plus tard » : un rappel disparaît dès que la journée est remplie, et tout seul à
+  minuit. Toucher un rappel ouvre la page Aujourd'hui.
 
 ## Stats
 
@@ -151,6 +179,7 @@ légende détaille chaque chiffre, et les points de chaque projet.
 | Section | Réglage |
 |---|---|
 | Apparence | Thème : Système, Clair ou Sombre |
+| Rappels du journal | Rappels activés ou non, heure du premier rappel du soir, heure du rappel du matin |
 | Tâches | Points par défaut (Auto ✨ / Manuel), vibrations au dépilage, texte du bouton « Dépiler » |
 | Estimation IA des points | Clé API, modèle, URL ; **Tester** vérifie la configuration avant d'**Enregistrer** |
 | À propos | Version de l'app |
@@ -171,7 +200,9 @@ Dans **Réglages → À propos**, appuie **7 fois** sur « Me · version … ».
 
 - un appui sur le score ⚡ permet de le **modifier** ;
 - les points d'une tâche ne sont **plus plafonnés à 10** (saisie directe au clavier) ;
-- un bouton **🎲 +5** dans l'en-tête de la pile empile 5 tâches aléatoires (sans appel à l'IA).
+- un bouton **🎲 +5** dans l'en-tête de la pile empile 5 tâches aléatoires (sans appel à l'IA) ;
+- un bouton **Tester** dans Réglages → Rappels du journal (rappels activés) envoie tout de suite un rappel :
+  chaque appui passe au ton suivant (amical, insistant, passif-agressif, dramatique), puis au rappel du matin.
 
 Une section « Mode développeur » apparaît dans les Réglages pour le désactiver et réinitialiser un score modifié.
 
